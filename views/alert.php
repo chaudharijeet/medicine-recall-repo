@@ -48,7 +48,7 @@ $liveAlert = !$stale && in_array($a['kind'],['Exact','Possible'],true);
         <h3><?=markName($a['mark'])?></h3>
         <p>Look for this mark on your envelope. Check the name, strength and manufacturer, then compare the printed batch.</p>
         <?php if ($liveAlert && $a['target_batch']!==null): ?>
-            <form id="compare" class="stack" data-batch="<?=h($a['target_batch'])?>">
+            <form id="compare" class="stack" data-product="<?=$a['product_id']?>" data-batch="<?=h($a['target_batch'])?>">
                 <label>Printed batch on this packet<input type="text" name="compare" placeholder="As printed, including zeros" autocomplete="off" required maxlength="32"></label>
                 <button class="btn primary">Compare batch</button>
                 <button type="button" class="btn" data-compare-scan><?=icon('scan-line')?>Read from photo</button>

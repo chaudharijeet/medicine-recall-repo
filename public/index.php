@@ -13,6 +13,15 @@ set_exception_handler(static function(Throwable $error): void {
 });
 ob_start();
 startSession();
+if (!in_array($_SERVER['REQUEST_METHOD'], ['GET','HEAD','POST'], true)) {
+    header('Allow: GET, HEAD, POST');
+    http_response_code(405);
+    exit;
+}
+if ($_SERVER['REQUEST_METHOD']==='HEAD') {
+    // Do not seed an entire demo just for a link preview or header check.
+    exit;
+}
 if (!isset($_SESSION['w']) && $_SERVER['REQUEST_METHOD']==='GET') {
     setWorkspace(newWorkspace());
 }

@@ -1,4 +1,4 @@
-'use strict';
+import { readLabel } from './label.js';
 
 const get = (selector, root = document) => root.querySelector(selector);
 const all = (selector, root = document) => Array.from(root.querySelectorAll(selector));
@@ -93,6 +93,13 @@ for (const check of all('[name=unknown], [name=all_batches]')) {
 }
 
 const packet = get('#packet-form');
+function resetEntry(scanned) {
+    packet.reset();
+    const f = packet.elements;
+    f.scanned.disabled = f.verified.disabled = !scanned;
+    get('#ocr-result').hidden = get('#ocr-confirm').hidden = !scanned;
+    f.unknown.dispatchEvent(new Event('change'));
+}
 if (packet) {
     const select = packet.elements.product;
     const custom = get('#custom');
@@ -103,6 +110,7 @@ if (packet) {
     select.addEventListener('change', update);
     for (const add of all('[data-add]')) {
         add.addEventListener('click', () => {
+            resetEntry(false);
             if (add.dataset.add) select.value = add.dataset.add;
             update();
             openDialog('add');
@@ -141,6 +149,10 @@ if (get('#scan')) {
     let imageURL;
     function openScan(forCompare) {
         useCompare = forCompare;
+        if (forCompare) {
+            compare.reset();
+            get('output', compare).textContent = '';
+        }
         get('[data-add]', modal).hidden = forCompare;
         status.textContent = 'Use a sample or a fictional test image. Check every letter and digit before saving.';
         photo.value = '';
@@ -157,39 +169,37 @@ if (get('#scan')) {
         if (imageURL) URL.revokeObjectURL(imageURL);
     });
     function acceptResult(text) {
-        const match = text.match(/(?:batch(?:\s*(?:no|number)\.?)?|\bb\.?\s*no\.?|\blot(?:\s*no\.?)?)[ \t:#-]+([A-Za-z0-9][A-Za-z0-9._\/-]{0,31})(?=\s|$)/i);
-        const batch = match?.[1] || '';
+        const f = packet.elements;
+        const catalog = Array.from(f.product.options).filter(o => o.dataset.name)
+            .map(o => ({value: o.value, name: o.dataset.name, maker: o.dataset.maker}));
+        const {batch, product, problem} = readLabel(text, catalog);
+        if (problem) {
+            status.textContent = problem;
+            return;
+        }
         if (useCompare) {
-            if (!batch) throw new Error('No batch detected');
+            if (product && product !== compare.dataset.product) {
+                status.textContent = 'This looks like a different medicine. Check the name, strength and manufacturer.';
+                return;
+            }
+            if (!batch) {
+                status.textContent = 'No clear batch detected. Try a closer photo of the printed batch.';
+                return;
+            }
             compare.elements.compare.value = batch;
-            get('output', compare).textContent = 'Check the scanned text before comparing.';
+            get('output', compare).textContent = 'Check the medicine and scanned text before comparing.';
             modal.close();
             compare.elements.compare.focus();
             return;
         }
-        const f = packet.elements;
-        const compact = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-        const candidates = Array.from(f.product.options).filter(o => {
-            if (!/^\d+$/.test(o.value)) return false;
-            const [name, , maker] = o.textContent.split(' · ');
-            return compact(text).includes(compact(name)) && compact(text).includes(compact(maker));
-        });
-        f.product.value = candidates.length === 1 ? candidates[0].value : '';
+        resetEntry(true);
+        f.product.value = product;
         f.product.dispatchEvent(new Event('change'));
         f.batch.value = batch;
-        f.unknown.checked = false;
-        f.unknown.dispatchEvent(new Event('change'));
-        if (!batch && !candidates.length) throw new Error('Unrecognised image');
-        const result = get('#ocr-result');
-        result.hidden = false;
-        result.textContent = 'Photo read locally. ' + (batch ? '' : 'No batch detected. ') +
-            (candidates.length !== 1 ? 'Select the product manually. ' : '') +
-            'Verify the name, maker and printed batch before saving.';
-        if (!f.scanned) {
-            const flag = document.createElement('input');
-            flag.type = 'hidden'; flag.name = 'scanned'; flag.value = '1';
-            packet.append(flag);
-        }
+        get('#ocr-result').textContent = 'Photo read on this device. ' +
+            (!batch ? 'No clear batch detected. ' : '') +
+            (!product ? 'Select the medicine manually. ' : '') +
+            'Check each field against the packet.';
         openDialog('add');
     }
     async function read(file) {
@@ -201,6 +211,7 @@ if (get('#scan')) {
                 status.textContent = 'Choose a JPEG, PNG or WebP photo under 10 MB.';
                 return;
             }
+            if (imageURL) URL.revokeObjectURL(imageURL);
             preview.src = file ? (imageURL = URL.createObjectURL(file)) : example;
             await preview.decode();
             if (token !== generation) return;
@@ -217,6 +228,7 @@ if (get('#scan')) {
                     document.head.append(lib);
                 });
             }
+            if (token !== generation) return;
             const path = location.origin + '/assets/reader';
             const reader = await Tesseract.createWorker('eng', 1, {
                 workerPath: path + '/worker.min.js', workerBlobURL: false,

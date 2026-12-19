@@ -4,7 +4,8 @@
     <div class="inline-actions"><button class="btn small" data-scan><?=icon('scan-text',16)?>Scan photo</button><button class="btn small" data-open="receipt"><?=icon('receipt-text',16)?>Use receipt code</button></div>
     <form method="post" class="stack" id="packet-form">
         <?=fields('add',['key'=>bin2hex(random_bytes(16))])?>
-        <div class="callout info compact" id="ocr-result" hidden></div>
+        <div class="callout info compact" id="ocr-result" role="status" hidden></div>
+        <input type="hidden" name="scanned" value="1" disabled>
         <label>Medicine
             <select name="product" required>
                 <option value="">Select a medicine</option>
@@ -31,6 +32,7 @@
         </div>
         <label>Pharmacy <span class="subtle">(optional)</span><input type="text" name="pharmacy" maxlength="60" placeholder="e.g. Cedar Pharmacy"></label>
         <?php markChooser($marks); ?>
+        <label class="tick" id="ocr-confirm" hidden><input type="checkbox" name="verified" required disabled>I checked the medicine, strength, form, manufacturer and batch entry against the label.</label>
         <button class="btn primary full">Save packet <?=icon('arrow-right')?></button>
     </form>
 </dialog>

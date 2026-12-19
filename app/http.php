@@ -45,6 +45,9 @@ function input(string $field, int $max=100, bool $required=true): string
 {
     $v = $_POST[$field] ?? '';
     validate(is_string($v), 'Invalid field.');
+    if ($field === 'reason') {
+        $v = str_replace(["\r\n","\r","\n"], ' ', $v);
+    }
     $v = trim($v);
     validate(!$required || $v !== '', 'Fill in all the required fields.');
     validate(preg_match('/^[^\p{C}]{0,'.$max.'}$/uD',$v)===1, 'Check the length and characters in your entry.');
@@ -170,8 +173,9 @@ function change(int $w, string $role, string $action): array
             $date = input('bought',10);
             validate(validDay($date) && $date <= today(), 'Enter a valid purchase date, today or earlier.');
             $exp = input('expiry',7,false);
-            validate(!$exp || (validDay($exp.'-01') && $exp >= substr($date,0,7)), 'Check the expiry month against the purchase date.');
+            validate($exp === '' || (validDay($exp.'-01') && $exp >= substr($date,0,7)), 'Check the expiry month against the purchase date.');
             $source = isset($_POST['scanned']) ? 'Scan' : 'Manual';
+            validate($source !== 'Scan' || isset($_POST['verified']), 'Check the scanned details before saving.');
             $id = recordPacket($w,$product,$batch,idField('qty'),input('pharmacy',60,false) ?: 'Not recorded',
                 $date,$exp ? date('Y-m-t',strtotime($exp.'-01')) : null,idField('mark'),$key,$source);
             return ["page=packet&id=$id&new=1"];

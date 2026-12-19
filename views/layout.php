@@ -9,7 +9,7 @@
 <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
 <link rel="preload" as="font" href="/assets/fonts/dmsans.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/style.css">
-<script defer src="/assets/app.js"></script>
+<script type="module" src="/assets/app.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>

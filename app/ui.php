@@ -133,7 +133,7 @@ function eventLabel(array $a): string
 function productOptions(array $catalog, int $selected=0): void
 {
     foreach ($catalog as $m) {
-        echo '<option value="'.$m['id'].'" '.($m['id']===$selected?'selected':'').'>'.h($m['name'].' · '.$m['form'].' · '.$m['maker']).'</option>';
+        echo '<option value="'.$m['id'].'" data-name="'.h($m['name']).'" data-maker="'.h($m['maker']).'" '.($m['id']===$selected?'selected':'').'>'.h($m['name'].' · '.$m['form'].' · '.$m['maker']).'</option>';
     }
 }
 

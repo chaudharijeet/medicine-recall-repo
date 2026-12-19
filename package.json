@@ -1,8 +1,9 @@
 {
   "name": "dosemark-browser-checks",
   "private": true,
+  "type": "module",
   "scripts": {
-    "test": "node --check public/assets/app.js && node tests/browser.cjs"
+    "test": "node --check public/assets/app.js && node --test tests/label.mjs && node tests/browser.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"
