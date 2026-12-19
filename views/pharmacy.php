@@ -1,5 +1,7 @@
 <?php
 $store=ROLES[$role];
+$issued=$_SESSION['issued_receipt']??null;
+unset($_SESSION['issued_receipt']);
 $receipts=rows('SELECT r.*,m.name,m.form,m.maker,m.art FROM receipts r
     JOIN products m ON m.id=r.product_id AND m.workspace_id=r.workspace_id
     WHERE r.workspace_id=? AND r.store=? ORDER BY r.id DESC',[$w,$store]);
@@ -38,7 +40,7 @@ $published=array_filter($notices,static fn($n)=>$n['state']==='Published');
 <?php if (!$receipts): blank('receipt-text','No sales yet','Issue a receipt to see its one-time code here.'); else: ?>
 <section class="panel rows">
 <?php foreach($receipts as $r): ?>
-    <div class="event <?=$query('code')===$r['code']?'highlight':''?>">
+    <div class="event <?=$issued===$r['code']?'highlight':''?>">
         <?=art($r)?><div class="event-main"><b><?=h($r['name'])?></b><small>Batch <?=h($r['batch'])?> · <?=h(quantity($r))?></small><small><?=h($r['invoice'])?> · <?=eventTime($r['created_at'])?></small></div>
         <?php if (!$r['claimed_at']): ?>
             <button class="btn small" data-copy="<?=h($r['code'])?>" title="Copy receipt code"><?=icon('copy',16)?><?=h($r['code'])?></button>

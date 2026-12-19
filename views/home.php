@@ -1,6 +1,6 @@
 <?php
 $live = array_filter($groups, static fn($g)=>$g['active']);
-$past = array_filter($groups,static fn($g)=>!$g['active']);
+// Past-only medicines remain accessible through the Past and Needs attention filters.
 $attention = array_filter($groups,static fn($g)=>$g['status']!=='monitor');
 $currentCount = count(array_filter($packets,static fn($p)=>$p['state']==='Current'));
 $lead=$active[0] ?? null;
@@ -18,7 +18,7 @@ $lead=$active[0] ?? null;
         <div class="hero-copy">
             <div class="eyebrow"><?=icon($exact?'triangle-alert':'circle-alert',17)?><?=$exact?'Recall alert':'Check your batch'?></div>
             <h2>Check your <?=h($lead['name'])?></h2>
-            <p><?= $lead['batch']!==null?'Batch <strong>'.h($lead['batch']).'</strong>':'Batch unknown' ?><span>·</span> Purchased <?=niceDate($lead['bought_on'])?></p>
+            <p><?= $lead['batch']!==null?'Batch <strong>'.h($lead['batch']).'</strong>':'Batch unknown' ?><span>·</span> Purchased <?=niceDate($lead['bought_on'])?><?=$lead['packet_state']==='Current'?'':' · '.h($lead['packet_state'])?></p>
             <a class="btn dark" href="/?page=alert&amp;id=<?=$lead['id']?>">Review alert <?=icon('arrow-right',17)?></a>
             <?php if (count($active)>1): ?><a class="more" href="/?page=alerts">+<?=count($active)-1?> more</a><?php endif ?>
         </div>
@@ -41,7 +41,7 @@ $lead=$active[0] ?? null;
 <section class="collection" aria-label="Medicine list" data-collection>
     <div class="toolbar">
         <div class="tabs" role="group" aria-label="Filter medicines">
-        <?php foreach (['current'=>'All medicines','attention'=>'Needs attention','past'=>'Past'] as $key=>$label): ?>
+        <?php foreach (['current'=>'Current','attention'=>'Needs attention','past'=>'Past'] as $key=>$label): ?>
             <button data-filter="<?=$key?>" aria-pressed="<?=$key==='current'?'true':'false'?>"><?=$label?><?php if ($key==='attention' && $attention): ?><span><?=count($attention)?></span><?php endif ?></button>
         <?php endforeach ?>
         </div>
@@ -60,6 +60,8 @@ $lead=$active[0] ?? null;
         $groupId = $m['product_id'];
         $visible = $g['active'];
         $showPackets = $visible ? array_values(array_filter($ps,static fn($p)=>$p['state']==='Current')) : $ps;
+        $knownBatches = array_filter(array_column($ps,'batch'),static fn($v)=>$v!==null);
+        $batchCount = count(array_unique($knownBatches));
         $status=$g['status'];
         $match=$g['match'];
         $showStatus=$visible || $match ? $status : 'archived';
@@ -85,13 +87,13 @@ $lead=$active[0] ?? null;
                 <?=badge($showStatus)?>
                 <div class="symbols">
                     <?php foreach (array_slice($showPackets,0,3) as $p): ?>
-                        <a href="/?page=packet&amp;id=<?=$p['id']?>" class="symbol" title="<?=h(markName($p['mark']).' · '.($p['batch']??'Unknown batch'))?>" aria-label="Packet with <?=h(markName($p['mark']))?>"><?=mark($p['mark'])?></a>
+                        <a href="/?page=packet&amp;id=<?=$p['id']?>" class="symbol <?=isset($byPacket[$p['id']])?'matched-mark':''?>" title="<?=h(markName($p['mark']).' · '.($p['batch']??'Unknown batch'))?>" aria-label="Packet with <?=h(markName($p['mark']))?>"><?=mark($p['mark'])?></a>
                     <?php endforeach ?>
                     <?php if (count($showPackets)>3): ?><span>+<?=count($showPackets)-3?></span><?php endif ?>
                 </div>
             </div>
             <a href="/?page=medicine&amp;id=<?=$groupId?>" class="card-foot">
-                <?=plural(count($ps),'purchase')?> <span>·</span> <?= !count(array_filter(array_column($ps,'batch'),fn($v)=>$v!==null))?'No batch ID':plural(count(array_unique(array_filter(array_column($ps,'batch'),fn($v)=>$v!==null))),'batch') ?>
+                <?=plural(count($ps),'purchase')?> <span>·</span> <?=$batchCount ? plural($batchCount,'batch') : 'No batch ID'?>
                 <?=icon('chevron-right',17)?>
             </a>
         </article>

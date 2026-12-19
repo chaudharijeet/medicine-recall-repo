@@ -56,5 +56,6 @@ $liveAlert = !$stale && in_array($a['kind'],['Exact','Possible'],true);
             </form>
         <?php endif ?>
         <small>If you can’t identify a strip, don’t guess. Check the bill or contact your pharmacist. Never change treatment based on this demo.</small>
+        <button class="link" data-open="finder">See your other marks <?=icon('arrow-right',16)?></button>
     </aside>
 </div>

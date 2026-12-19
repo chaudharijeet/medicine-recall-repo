@@ -77,6 +77,9 @@ async function exercise(browser) {
     assert.match(await text('#compare output'),/matches this notice/);
     await submit('.page-title button');
     assert.equal(await l('nav .count').count(),0);
+    await click('[data-open=finder]');
+    await click('#finder [aria-label="Triangle with a dot"]');
+    assert.match(await text('main'), /NV-2841/);
     await click('.brand');
     await click('.page-title [data-scan]');
     await click('#try-scan');
@@ -133,6 +136,7 @@ async function exercise(browser) {
     await l('main [name=batch]').fill('ZZ01');
     await submit('main form button');
     const code=await l('[data-copy]').first().getAttribute('data-copy');
+    assert(!p.url().includes(code));
     await check(360);
     await switchTo('river');
     assert.equal(await l('[data-copy]').count(),0);
@@ -144,7 +148,11 @@ async function exercise(browser) {
     await l('[name=consent]').check();
     await submit('main button.primary');
     assert.match(await text('main'),/ZZ01/);
-    await p.goto(url+'?page=claim&code='+code);
+    assert(!p.url().includes(code));
+    await nav('purchases');
+    await click('[data-open=receipt]');
+    await l('#receipt [name=code]').fill(code);
+    await submit('#receipt button.primary');
     assert.match(await text('.flash'),/already been claimed/);
     await check(320);
     console.log('ok blocked sale, store separation, receipt linking, prevention of repeat claims');

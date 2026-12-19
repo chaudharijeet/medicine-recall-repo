@@ -1,5 +1,6 @@
 <div class="page-title"><div><h1>Alerts</h1><p><?=plural(count($active),'active match')?> · <?=$unread?> unread</p></div>
-    <?php if ($unread): ?><form method="post"><?=fields('read_all')?><button class="btn"><?=icon('check-check')?>Mark all as read</button></form><?php endif ?>
+    <div class="actions"><button class="btn" data-open="finder"><?=icon('pen-line')?>Find by mark</button>
+    <?php if ($unread): ?><form method="post"><?=fields('read_all')?><button class="btn"><?=icon('check-check')?>Mark all as read</button></form><?php endif ?></div>
 </div>
 <?php if (!$events): blank('bell','No alerts yet','New matches and corrections will appear here.'); else: ?>
 <section class="panel rows">

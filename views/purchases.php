@@ -1,6 +1,7 @@
 <div class="page-title">
     <div><h1>Purchases</h1><p>Every purchase, including finished packets.</p></div>
     <div class="actions">
+        <button class="btn" data-open="finder"><?=icon('pen-line')?>Find by mark</button>
         <button class="btn" data-open="receipt"><?=icon('receipt-text')?>Link receipt</button>
         <button class="btn primary" data-add><?=icon('plus')?>Add medicine</button>
     </div>

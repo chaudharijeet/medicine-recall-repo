@@ -37,8 +37,8 @@
 <dialog id="receipt" aria-labelledby="receipt-title">
     <div class="modal-heading"><h2 id="receipt-title">Link a pharmacy purchase</h2><button data-close aria-label="Close"><?=icon('x')?></button></div>
     <p>In Demo mode, record a sale as a pharmacy first. Return as Customer to enter the receipt code here.</p>
-    <form method="get" class="stack">
-        <input type="hidden" name="page" value="claim">
+    <form method="post" class="stack">
+        <?=fields('lookup',['back'=>'page=purchases'])?>
         <label>Receipt code<input type="text" name="code" pattern="[0-9a-fA-F]{12}" minlength="12" maxlength="12" autocomplete="off" required placeholder="12 characters"></label>
         <button class="btn primary">Review purchase</button>
     </form>
@@ -53,6 +53,19 @@
     </div>
     <p id="scan-status" role="status">Use a sample or a fictional test image. Check every letter and digit before saving.</p>
     <button class="link" data-add>Enter details manually <?=icon('arrow-right',16)?></button>
+</dialog>
+<dialog id="finder" aria-labelledby="finder-title">
+    <div class="modal-heading"><h2 id="finder-title">Find a packet by mark</h2><button data-close aria-label="Close"><?=icon('x')?></button></div>
+    <p>Pick the symbol you drew on the envelope. Verify the printed details in the purchase record before relying on a match.</p>
+    <div class="finder-grid">
+        <?php foreach ($packets as $p): ?>
+            <a href="/?page=packet&amp;id=<?=$p['id']?>" aria-label="<?=h(markName($p['mark']))?>" title="<?=h(markName($p['mark']))?>">
+                <?=mark($p['mark'])?><small><?=h(markName($p['mark']))?></small>
+            </a>
+        <?php endforeach ?>
+    </div>
+    <p>If a packet has no mark, search Purchases using its printed batch or pharmacy.</p>
+    <a class="btn full" href="/?page=purchases">Browse purchase history</a>
 </dialog>
 <dialog id="login" aria-labelledby="login-title">
     <div class="modal-heading"><h2 id="login-title">Sign in to Dosemark</h2><button data-close aria-label="Close"><?=icon('x')?></button></div>

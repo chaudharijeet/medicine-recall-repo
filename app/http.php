@@ -68,7 +68,7 @@ function actionsFor(string $role): array
 {
     $common = ['role','logout'];
     $specific = match ($role) {
-        'customer' => ['add','state','batch','read','read_all','settings','signup','login','claim'],
+        'customer' => ['add','state','batch','read','read_all','settings','signup','login','lookup','claim'],
         'cedar','river' => ['sale'],
         'editor' => ['draft'],
         'reviewer' => ['publish','withdraw'],
@@ -82,7 +82,7 @@ function loginOrSave(int $w, string $action): never
     $user = strtolower(input('username',30));
     $pass = $_POST['password'] ?? '';
     validate(preg_match('/^[a-z0-9_-]{3,30}$/D',$user)===1, 'Use 3–30 letters, numbers, hyphens or underscores.');
-    validate(is_string($pass) && strlen($pass)>=12 && strlen($pass)<=72, 'Use 12–72 bytes for the practice password.');
+    validate(is_string($pass) && strlen($pass)>=12 && strlen($pass)<=72 && !str_contains($pass,"\0"), 'Use 12–72 bytes for the practice password.');
     // Fixed-window throttling per account, including across browser sessions.
     $bucket = hash('sha256',$user);
     run('INSERT INTO login_attempts (bucket) VALUES (?) ON DUPLICATE KEY UPDATE
@@ -120,6 +120,7 @@ function handlePost(int $w, string $role): never
     if ($action==='role') {
         $next=input('role',15);
         validate(isset(ROLES[$next]),'Choose a demo role.');
+        unset($_SESSION['pending_receipt'], $_SESSION['issued_receipt']);
         $_SESSION['role']=$next;
         $_SESSION['csrf']=bin2hex(random_bytes(32));
         go();
@@ -132,12 +133,23 @@ function handlePost(int $w, string $role): never
         loginOrSave($w,$action);
     }
 
+    if ($action==='lookup') {
+        // Keep receipt tokens in POST and the server session, never in a URL or referrer.
+        unset($_SESSION['pending_receipt']);
+        $receipt=receipt($w,strtoupper(input('code',12)));
+        $_SESSION['pending_receipt']=$receipt['code'];
+        go('page=claim');
+    }
+
     $result = atomic(function () use ($w,$role,$action) {
         // Serialise writes only inside this visitor's sandbox.
         validate((bool)one('SELECT id FROM workspaces WHERE id=? FOR UPDATE',[$w]),'Workspace not found.');
         run('UPDATE workspaces SET touched_at=NOW() WHERE id=?',[$w]);
         return change($w,$role,$action);
     });
+    if ($action==='claim') {
+        unset($_SESSION['pending_receipt']);
+    }
     go(...$result);
 }
 
@@ -176,7 +188,7 @@ function change(int $w, string $role, string $action): array
         case 'read':
             $id=idField();
             run('UPDATE alerts SET read_at=COALESCE(read_at,NOW()) WHERE workspace_id=? AND id=?',[$w,$id]);
-            return ["page=alert&id=$id", 'Marked as read. The notice still applies until withdrawn or corrected.'];
+            return ["page=alert&id=$id", 'Marked as read. Reading a message does not change its recall status.'];
         case 'read_all':
             run('UPDATE alerts SET read_at=NOW() WHERE workspace_id=? AND read_at IS NULL',[$w]);
             return ['page=alerts','All messages marked as read.'];
@@ -189,10 +201,13 @@ function change(int $w, string $role, string $action): array
             $invoice=input('invoice',25);
             $code=sell($w,$store,idField('product'),input('batch',32),idField('qty'),$invoice);
             audit($w,$store,'Checked invoice '.$invoice);
-            return ['code='.$code,'Sale saved. Share the code with the customer in this demo.'];
+            $_SESSION['issued_receipt']=$code;
+            return ['', 'Sale saved. Share the code with the customer in this demo.'];
         case 'claim':
             validate(isset($_POST['consent']), 'Confirm that you want to associate this receipt with your demo account.');
-            $id=claim($w,input('code',12),idField('mark'));
+            $code = input('code',12);
+            validate(hash_equals($_SESSION['pending_receipt']??'', $code), 'Review your receipt again before linking.');
+            $id=claim($w,$code,idField('mark'));
             return ["page=packet&id=$id&new=1"];
         case 'draft':
             $ref=input('reference',32);

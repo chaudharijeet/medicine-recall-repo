@@ -241,7 +241,7 @@ function claim(int $w, string $code, int $mark): int
 {
     $r = receipt($w,$code);
     $id = recordPacket($w, $r['product_id'], $r['batch'], $r['quantity'], $r['store'],
-        date('Y-m-d',strtotime($r['created_at'].' UTC')), null, $mark, md5('receipt/'.$r['id']), 'Pharmacy');
+        date('Y-m-d',strtotime($r['created_at'].' UTC')), null, $mark, bin2hex(random_bytes(16)), 'Pharmacy');
     run('UPDATE receipts SET claimed_at=NOW() WHERE workspace_id=? AND id=?', [$w,$r['id']]);
     return $id;
 }

@@ -3,7 +3,7 @@
 <div class="split account-grid">
     <section class="panel">
         <?php if (!$account['username']): ?>
-        <h2>Save this guest workspace</h2>
+        <h2>Save this practice workspace</h2>
         <p>Choose a made-up username and a new practice password. Saved accounts can reopen the demo on this server. Guest sessions are temporary.</p>
         <form method="post" class="stack separated">
             <?=fields('signup',['back'=>'page=account'])?>

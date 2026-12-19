@@ -45,5 +45,6 @@
         <h3><?=markName($p['mark'])?></h3>
         <p>Draw this on the outer envelope. Don’t cover printed details, open the packet or damage the seal.</p>
         <a class="btn" href="/">Back to my medicines</a>
+        <div><button class="link" data-open="finder">Find another mark <?=icon('arrow-right',16)?></button></div>
     </aside>
 </div>

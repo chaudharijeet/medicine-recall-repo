@@ -32,6 +32,6 @@
         <div class="mark-line"><?php foreach(array_slice($focus['packets'],0,3) as $p): ?><span class="symbol"><?=mark($p['mark'])?></span><?php endforeach ?></div>
         <h2>Same medicine, different packets</h2>
         <p>Each purchase gets its own hand-drawn mark, even when the batch is the same. Use the printed batch to confirm a match.</p>
-        <button class="link" data-open="about">How marks work <?=icon('arrow-right',16)?></button>
+        <button class="link" data-open="finder">Find a packet by mark <?=icon('arrow-right',16)?></button>
     </aside>
 </div>

@@ -460,3 +460,17 @@ output:empty{display:none}
     .inline-actions .btn{font-size:12px;padding:8px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Packet lookup uses the same drawing as each receipt, without relying on colour. */
+.finder-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:20px auto}
+.finder-grid a{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:14px;border:1px solid var(--line);gap:7px;text-align:center;padding:9px 3px;min-height:90px}
+.finder-grid a:hover{background:var(--mist);color:var(--deep);border-color:#c4b8fa}
+.finder-grid .mark{width:36px;height:36px}
+.finder-grid small{font-size:12px;line-height:1.25;font-weight:550}
+.matched-mark{border-color:#f9b2ab;background:#fff3f1;color:#a82f2c}
+@media(max-width:610px){
+  .actions:has([data-open=finder]+[data-open=receipt]) .primary{flex-basis:100%}
+  .blister{width:113%;left:44%;top:43%}
+  .annotation svg{transform:rotate(-17deg) scaleY(-1);left:-14%;top:-49%;width:48px}
+}
+@media(max-width:450px){.finder-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

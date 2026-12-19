@@ -66,7 +66,7 @@ if ($customer) {
     };
     if ($page==='claim') {
         try {
-            $focus=receipt($w,strtoupper($query('code')));
+            $focus=receipt($w,$_SESSION['pending_receipt']??'');
         } catch (DomainException $e) {
             $_SESSION['flash']=[$e->getMessage(),'error'];
             go('page=purchases');
