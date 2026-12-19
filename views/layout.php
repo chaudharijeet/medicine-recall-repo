@@ -45,6 +45,11 @@
 </div>
 </header>
 <main id="main" class="wrap">
+    <?php if ($customer): ?>
+        <div role="status" id="updates" class="callout" hidden data-alert="<?=$events[0]['id']??0?>" data-purchase="<?=max([0,...array_column($packets,'id')])?>">
+            <?=icon('bell-ring',20)?><a href="/"></a><?=icon('arrow-right',17)?>
+        </div>
+    <?php endif ?>
     <?php if ($flash): ?><div role="alert" class="flash <?=h($flash[1])?>"><?=icon($flash[1]==='ok'?'circle-check':'circle-alert',20)?><span><?=h($flash[0])?></span><button aria-label="Dismiss" data-dismiss><?=icon('x')?></button></div><?php endif ?>
     <?php require __DIR__.'/'.$page.'.php'; ?>
 </main>

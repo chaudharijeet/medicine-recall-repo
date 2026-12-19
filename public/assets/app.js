@@ -258,3 +258,64 @@ if (get('#scan')) {
     sample.addEventListener('click', () => read(null));
     photo.addEventListener('change', () => { if (photo.files[0]) read(photo.files[0]); });
 }
+
+// Poll only while a customer is looking at the site. A banner keeps drafts and
+// in-progress scans intact when another practice session publishes a notice.
+const updates = get('#updates');
+if (updates) {
+    const link = get('a', updates);
+    const nav = get('nav a[href="/?page=alerts"]');
+    const token = get('input[name=csrf]').value;
+    const announce = (message, href = '/') => {
+        if (link.textContent !== message) {
+            link.href = href;
+            link.textContent = message;
+        }
+        updates.hidden = false;
+    };
+    let pending = false;
+    const checkUpdates = async () => {
+        if (pending || document.hidden) return;
+        pending = true;
+        const request = new AbortController();
+        const timeout = setTimeout(() => request.abort(), 8000);
+        try {
+            const response = await fetch('/updates.php', {
+                cache:'no-store', headers:{'X-Dosemark-View':token}, signal:request.signal
+            });
+            if (!response.ok) throw new Error();
+            const data = await response.json();
+            if (data.changedSession) {
+                announce('Your session changed. Return to the current workspace.');
+                return;
+            }
+            let count = get('.count', nav);
+            if (data.unread) {
+                if (!count) {
+                    count = document.createElement('span');
+                    count.className = 'count';
+                    nav.append(count);
+                }
+                count.textContent = data.unread;
+            } else {
+                count?.remove();
+            }
+            if (data.latestAlert > Number(updates.dataset.alert)) {
+                announce('New recall information is available. Review your alerts.', '/?page=alerts');
+            } else if (data.latestPurchase > Number(updates.dataset.purchase)) {
+                announce('A packet was added. View your purchases.', '/?page=purchases');
+            } else {
+                updates.hidden = true;
+            }
+        } catch {
+            announce('Could not check for updates. Reconnect and reload this page.', location.href);
+        } finally {
+            clearTimeout(timeout);
+            pending = false;
+        }
+    };
+    setInterval(checkUpdates, 15000);
+    document.addEventListener('visibilitychange', checkUpdates);
+    window.addEventListener('online', checkUpdates);
+    window.addEventListener('pageshow', e => { if (e.persisted) checkUpdates(); });
+}

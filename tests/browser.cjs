@@ -252,6 +252,19 @@ async function exercise(browser) {
     await nav('purchases');
     assert.match(await text('main'),/ZZ01/);
     console.log('ok preferences, account saving, sign-in and persistence');
+    // Simulate a customer looking at an open dashboard while a different session
+    // for the same practice account publishes a delayed recall.
+    const viewer=await browser.newPage();
+    viewer.setDefaultTimeout(7000);
+    await viewer.goto(url+'?page=account');
+    await viewer.click('main [data-open=login]');
+    await viewer.fill('#login [name=username]',username);
+    await viewer.fill('#login [name=password]',password);
+    await viewer.click('#login .primary');
+    await viewer.waitForSelector('.hero');
+    const unread=Number(await viewer.innerText('nav .count'));
+    const isolated=await api.get(url+'updates.php',{headers:{'X-Dosemark-View':'invalid'}});
+    assert.deepEqual(await isolated.json(),{changedSession:true});
     await switchTo('editor');
     await med('main [name=product]','Velora 10 mg');
     await l('main [name=batch]').fill('VL-9253');
@@ -261,6 +274,14 @@ async function exercise(browser) {
     await l('main [name=confirm]').first().check();
     await submit('main form .primary');
     await switchTo('customer');
+    await viewer.evaluate(()=>window.dispatchEvent(new Event('online')));
+    await viewer.waitForSelector('#updates a');
+    assert.match(await viewer.innerText('#updates'),/New recall information/);
+    assert.equal(Number(await viewer.innerText('nav .count')),unread+1);
+    await viewer.click('#updates a');
+    assert.match(await viewer.innerText('.event:first-child'),/VL-9253/);
+    await viewer.close();
+    console.log('ok another signed-in customer session receives the new alert without a manual refresh');
     const card=l('.card').filter({hasText:'Velora 10 mg'});
     assert.match(await card.innerText(),/past packet/);
     assert.match(await card.locator('.matched-mark').getAttribute('title'),/VL-9253.*Finished/);
