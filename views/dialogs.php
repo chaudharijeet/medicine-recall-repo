@@ -44,6 +44,7 @@
         <label>Receipt code<input type="text" name="code" pattern="[0-9a-fA-F]{12}" minlength="12" maxlength="12" autocomplete="off" required placeholder="12 characters"></label>
         <button class="btn primary">Review purchase</button>
     </form>
+    <a class="link separated" href="/?page=account#pharmacies">Connect a pharmacy for future purchases <?=icon('arrow-right',16)?></a>
 </dialog>
 <dialog id="scan" aria-labelledby="scan-title">
     <div class="modal-heading"><h2 id="scan-title">Scan a packet</h2><button data-close aria-label="Close"><?=icon('x')?></button></div>

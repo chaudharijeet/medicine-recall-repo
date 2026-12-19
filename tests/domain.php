@@ -93,6 +93,32 @@ try {
     $linked=claim($w,$code,8);
     check(currentMatches(alerts($w))[0]['purchase_id']===$linked,'Recheck outstanding receipts on claim');
     rejects(fn()=>claim($w,$code,9),'Receipt can only be linked once');
+    $customerCode=connectStore($w,STORES[0]);
+    check(connectStore($w,STORES[0])===$customerCode, 'Double submit retains one store connection');
+    $buy=static fn($shop,$batch,$invoice)=>atomic(fn()=>checkout($w,$shop,$a,$batch,3,$invoice,$customerCode));
+    rejects(fn()=>$buy(STORES[1],'OK12','A03'),'A code cannot be used at a different store');
+    rejects(fn()=>checkout($other,STORES[0],products($other)[0]['id'],'OK12',3,'A03',$customerCode),'A code cannot cross practice workspaces');
+    rejects(fn()=>$buy(STORES[0],'K99','A03'),'Automatic registration still blocks a recalled batch');
+    check(!one('SELECT id FROM receipts WHERE workspace_id=? AND invoice=?',[$w,'A03']),'No receipt is left by a rejected sale');
+    $before=count(purchases($w));
+    [$receiptCode,$synced]=$buy(STORES[0],'OK12','A03');
+    $linkedPacket=one('SELECT mark,quantity FROM purchases WHERE workspace_id=? AND id=?',[$w,$synced]);
+    check($linkedPacket && $linkedPacket['mark']===9 && $linkedPacket['quantity']===3,'Automatic sale assigns the next free mark to the correct quantity');
+    rejects(fn()=>receipt($w,$receiptCode),'A synced purchase cannot be linked a second time');
+    check($buy(STORES[0],'OK12','A03')===[$receiptCode,$synced] && count(purchases($w))===$before+1,'An automatic checkout retry does not duplicate the purchase');
+    rejects(fn()=>checkout($w,STORES[0],$a,'OK12',3,'A03'),'Cannot change the linking method on an invoice retry');
+    run("UPDATE workspaces SET channels='WhatsApp' WHERE id=?",[$w]);
+    check(one('SELECT channels FROM synced_sales WHERE workspace_id=? AND purchase_id=?',[$w,$synced])['channels']==='SMS,Email',
+        'Purchase confirmation retains the original channel preferences');
+    disconnectStore($w,STORES[0],$customerCode);
+    rejects(fn()=>$buy(STORES[0],'OK12','A04'),'Disconnect disables the old customer code');
+    check(count(purchases($w))===$before+1,'Disconnect keeps earlier packet records');
+    $renewed=connectStore($w,STORES[0]);
+    check($renewed!==$customerCode,'Reconnecting issues a new customer code');
+    rejects(fn()=>disconnectStore($w,STORES[0],$customerCode),'A stale disconnect cannot remove a new consent');
+    $late=draft($w,$a,'OK12','D-4','A notice published after disconnection.');
+    review($w,$late,false);
+    check(in_array($synced,array_column(currentMatches(alerts($w)),'purchase_id'),true),'A later notice still matches earlier linked sales');
     check(count(alerts($other))===1,'One visitor’s changes never affect another workspace');
     rejects(fn()=>product($other,$a),'Do not expose another workspace’s product');
     try {

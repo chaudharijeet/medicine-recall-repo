@@ -33,13 +33,7 @@ $liveAlert = !$stale && in_array($a['kind'],['Exact','Possible'],true);
         <section class="panel">
             <h2>Message previews</h2>
             <p>No messages leave this workspace. These are examples of how your selected channels would look.</p>
-            <?php foreach (array_filter(explode(',',$a['channels'])) as $channel): ?>
-                <details class="channel">
-                    <summary><?=icon(['Email'=>'mail','SMS'=>'smartphone','WhatsApp'=>'message-circle'][$channel])?><?=h($channel)?> <?=icon('chevron-down',16)?></summary>
-                    <p>Dosemark demo · <?=h(eventLabel($a))?> · Ref <?=h($a['reference'])?>. Check the packet marked “<?=h(markName($a['mark']))?>”. Contact your pharmacist to verify the notice and printed batch. Never share an OTP.</p>
-                </details>
-            <?php endforeach ?>
-            <a class="link" href="/?page=account">Manage previews <?=icon('arrow-right',16)?></a>
+            <?php messagePreviews($a['channels'],alertMessage($a)); ?>
         </section>
     </div>
     <aside class="panel aside centered">

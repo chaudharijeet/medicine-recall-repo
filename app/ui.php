@@ -174,3 +174,29 @@ function groupPackets(array $packets, array $matches): array
     }
     return $groups;
 }
+
+/** Display only the channel choices captured when the event occurred. */
+function messagePreviews(string $channels, string $message): void
+{
+    $icons=['Email'=>'mail','SMS'=>'smartphone','WhatsApp'=>'message-circle'];
+    if ($channels==='') {
+        echo '<p>Message previews were off when this entry was created.</p>';
+    }
+    foreach (array_filter(explode(',',$channels)) as $channel): ?>
+        <details class="channel">
+            <summary><?=icon($icons[$channel])?><?=h($channel)?> <?=icon('chevron-down',16)?></summary>
+            <p><?=h($message)?></p>
+        </details>
+    <?php endforeach ?>
+    <a class="link" href="/?page=account">Manage previews <?=icon('arrow-right',16)?></a>
+<?php }
+
+function alertMessage(array $a): string
+{
+    $instruction = match ($a['kind']) {
+        'Withdrawn' => 'This replaces the earlier warning for this notice only.',
+        'Different' => 'Your batch differs from this notice. Other notices can still apply.',
+        default => 'Check the printed batch with a pharmacist.',
+    };
+    return 'Dosemark demo. '.eventLabel($a).'. Envelope mark: '.markName($a['mark']).'. '.$instruction.' Ref '.$a['reference'].'.';
+}

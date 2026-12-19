@@ -245,3 +245,52 @@ function claim(int $w, string $code, int $mark): int
     run('UPDATE receipts SET claimed_at=NOW() WHERE workspace_id=? AND id=?', [$w,$r['id']]);
     return $id;
 }
+
+function connectStore(int $w, string $store): string
+{
+    validate(in_array($store,STORES,true), 'Choose a demo pharmacy.');
+    $link = one('SELECT customer_code FROM pharmacy_links WHERE workspace_id=? AND store=?',[$w,$store]);
+    if ($link) {
+        return $link['customer_code'];
+    }
+    $code = 'DM-'.strtoupper(bin2hex(random_bytes(4)));
+    run('INSERT INTO pharmacy_links (workspace_id,store,customer_code) VALUES (?,?,?)',[$w,$store,$code]);
+    audit($w,ROLES['customer'],'Enabled automatic registration at '.$store);
+    return $code;
+}
+
+function disconnectStore(int $w, string $store, string $code): void
+{
+    $result = run('DELETE FROM pharmacy_links WHERE workspace_id=? AND store=? AND customer_code=?',[$w,$store,$code]);
+    validate($result->rowCount()===1, 'This connection has already changed. Check your account.');
+    audit($w,ROLES['customer'],'Disabled automatic registration at '.$store);
+}
+
+/** With store-specific consent, issue and link the receipt in one transaction.
+ *  The caller holds the workspace lock through consent validation, sale and confirmation.
+ */
+function checkout(int $w, string $store, int $product, string $batch, int $qty,
+    string $invoice, string $customerCode=''): array
+{
+    validate(in_array($store,STORES,true), 'Choose a demo pharmacy.');
+    if ($customerCode !== '') {
+        $link = one('SELECT customer_code FROM pharmacy_links WHERE workspace_id=? AND store=?',[$w,$store]);
+        validate($link && hash_equals($link['customer_code'],$customerCode),
+            'No active connection for that code at this pharmacy. No sale was recorded.');
+    }
+    $existing = one('SELECT code FROM receipts WHERE workspace_id=? AND store=? AND invoice=?',[$w,$store,$invoice]);
+    $code = sell($w,$store,$product,$batch,$qty,$invoice);
+    if ($existing) {
+        $sync = one('SELECT purchase_id FROM synced_sales WHERE workspace_id=? AND receipt_code=?',[$w,$code]);
+        validate((bool)$sync === ($customerCode!==''), 'That invoice already exists with a different linking method.');
+        return [$code,$sync['purchase_id'] ?? null];
+    }
+    audit($w,$store,'Issued invoice '.$invoice);
+    if ($customerCode === '') {
+        return [$code,null];
+    }
+    $id = claim($w,$code,availableMarks($w,1)[0]);
+    run('INSERT INTO synced_sales (workspace_id,receipt_code,purchase_id,channels)
+        SELECT id,?,?,channels FROM workspaces WHERE id=?',[$code,$id,$w]);
+    return [$code,$id];
+}

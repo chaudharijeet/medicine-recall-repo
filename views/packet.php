@@ -12,6 +12,7 @@
     <?=icon('triangle-alert',22)?><div><b><?=eventLabel($match)?></b><p><?=alertCopy($match)?></p></div><strong>Review alert <?=icon('arrow-right')?></strong>
 </a>
 <?php endif ?>
+<?php $auto=one('SELECT channels FROM synced_sales WHERE workspace_id=? AND purchase_id=?',[$w,$id]); ?>
 <div class="split packet-layout">
     <section class="panel">
         <h2>Packet details</h2>
@@ -21,7 +22,7 @@
             <dt>Purchase date</dt><dd><?=niceDate($p['bought_on'])?></dd>
             <dt>Pharmacy</dt><dd><?=h($p['pharmacy'])?></dd>
             <dt>Expiry month</dt><dd><?=$p['expires_on']?date('M Y',strtotime($p['expires_on'])):'Not recorded'?></dd>
-            <dt>Added via</dt><dd><?=$p['source']==='Pharmacy'?'Pharmacy receipt':($p['source']==='Scan'?'Photo and review':'Manual entry')?></dd>
+            <dt>Added via</dt><dd><?=$auto?'Connected pharmacy':($p['source']==='Pharmacy'?'Pharmacy receipt':($p['source']==='Scan'?'Photo and review':'Manual entry'))?></dd>
         </dl>
         <?php if ($p['batch']===null): ?>
         <div class="callout caution compact"><?=icon('circle-alert')?><div><b>Batch missing</b><p>Check the strip or bill for “B.No.” or “LOT”. If it’s unreadable, leave this unknown. A mark alone can’t identify the batch.</p></div></div>
@@ -46,5 +47,12 @@
         <p>Draw this on the outer envelope. Don’t cover printed details, open the packet or damage the seal.</p>
         <a class="btn" href="/">Back to my medicines</a>
         <div><button class="link" data-open="finder">Find another mark <?=icon('arrow-right',16)?></button></div>
+        <?php if ($auto): ?>
+            <section class="separated">
+                <h3>Purchase confirmation</h3>
+                <p>Simulated messages only. No personal details or photos are sent.</p>
+                <?php messagePreviews($auto['channels'],'Dosemark demo. '.$p['pharmacy'].' saved a packet. Mark the outer envelope "'.markName($p['mark']).'". Keep printed details visible. Ask the shop about errors.'); ?>
+            </section>
+        <?php endif ?>
     </aside>
 </div>

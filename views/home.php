@@ -12,6 +12,15 @@ $lead=$active[0] ?? null;
         <button class="btn primary" data-add><?=icon('plus',20)?> Add medicine</button>
     </div>
 </div>
+<?php
+$syncedId=$_SESSION['synced_purchase']??null;
+unset($_SESSION['synced_purchase']);
+if ($syncedId && ($sync=array_column($packets,null,'id')[$syncedId]??null)): ?>
+    <a class="callout info" href="/?page=packet&amp;id=<?=$sync['id']?>">
+        <?=icon('package-check',22)?><div><b><?=h($sync['pharmacy'])?> added <?=h($sync['name'])?></b>
+        <p>Batch <?=h($sync['batch'])?> · <?=h(markName($sync['mark']))?></p></div><strong>View confirmation <?=icon('arrow-right')?></strong>
+    </a>
+<?php endif ?>
 <?php if ($lead):
     $exact = $lead['kind']==='Exact'; ?>
     <section class="hero <?=$exact?'':'warning'?>" aria-label="Priority notice">

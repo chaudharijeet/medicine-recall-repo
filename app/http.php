@@ -71,7 +71,7 @@ function actionsFor(string $role): array
 {
     $common = ['role','logout'];
     $specific = match ($role) {
-        'customer' => ['add','state','batch','read','read_all','settings','signup','login','lookup','claim'],
+        'customer' => ['add','state','batch','read','read_all','settings','signup','login','lookup','claim','connect','disconnect'],
         'cedar','river' => ['sale'],
         'editor' => ['draft'],
         'reviewer' => ['publish','withdraw'],
@@ -200,12 +200,21 @@ function change(int $w, string $role, string $action): array
             $selected = array_filter(CHANNELS,static fn($c)=>isset($_POST[$c]));
             run('UPDATE workspaces SET channels=? WHERE id=?',[implode(',',$selected),$w]);
             return ['page=account','Message preview preferences saved.'];
+        case 'connect':
+            validate(isset($_POST['consent']), 'Confirm automatic registration at this pharmacy.');
+            connectStore($w,input('store',60));
+            return ['page=account#pharmacies','Connection created. Use your pharmacy code at the demo checkout.'];
+        case 'disconnect':
+            disconnectStore($w,input('store',60),input('customer_code',11));
+            return ['page=account#pharmacies','Disconnected. Earlier purchases remain in your history.'];
         case 'sale':
-            $store=ROLES[$role];
-            $invoice=input('invoice',25);
-            $code=sell($w,$store,idField('product'),input('batch',32),idField('qty'),$invoice);
-            audit($w,$store,'Checked invoice '.$invoice);
+            [$code,$purchase]=checkout($w,ROLES[$role],idField('product'),input('batch',32),idField('qty'),
+                input('invoice',25),strtoupper(input('customer_code',11,false)));
             $_SESSION['issued_receipt']=$code;
+            if ($purchase) {
+                $_SESSION['synced_purchase']=$purchase;
+                return ['', 'Purchase linked. Draw the mark below on the outer envelope.'];
+            }
             return ['', 'Sale saved. Share the code with the customer in this demo.'];
         case 'claim':
             validate(isset($_POST['consent']), 'Confirm that you want to associate this receipt with your demo account.');

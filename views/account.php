@@ -29,3 +29,33 @@
         </form>
     </section>
 </div>
+
+<section id="pharmacies">
+    <div class="section-heading"><h2>Connected pharmacies</h2>
+    <p>Skip the receipt step at a participating demo pharmacy. Choose each shop separately. You can disconnect at any time without losing earlier purchases.</p></div>
+    <div class="split account-grid">
+    <?php
+    $connections=array_column(rows('SELECT * FROM pharmacy_links WHERE workspace_id=?',[$w]),null,'store');
+    foreach (STORES as $store):
+        $link=$connections[$store]??null; ?>
+        <section class="panel">
+            <h3><?=icon('store')?> <?=h($store)?></h3>
+            <?php if ($link): ?>
+                <p>Copy your code, switch to <?=h($store)?> in Demo mode and enter it when recording a sale. This code works only at this shop in your demo.</p>
+                <button class="btn" type="button" data-copy="<?=h($link['customer_code'])?>" title="Copy customer code"><?=icon('copy')?><?=h($link['customer_code'])?></button>
+                <form method="post" class="separated">
+                    <?=fields('disconnect',['back'=>'page=account','store'=>$store,'customer_code'=>$link['customer_code']])?>
+                    <button class="link">Disconnect pharmacy</button>
+                </form>
+            <?php else: ?>
+                <p>When this shop uses your code, Dosemark will save the packet, assign a mark and create a purchase confirmation.</p>
+                <form method="post" class="stack">
+                    <?=fields('connect',['back'=>'page=account','store'=>$store])?>
+                    <label class="tick"><input type="checkbox" name="consent" required>I agree to automatic registration at <?=h($store)?> for future demo sales using my code.</label>
+                    <button class="btn"><?=icon('link-2')?>Connect pharmacy</button>
+                </form>
+            <?php endif ?>
+        </section>
+    <?php endforeach ?>
+    </div>
+</section>
