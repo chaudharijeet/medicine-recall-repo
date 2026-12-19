@@ -1,0 +1,16 @@
+#!/bin/sh
+# One command for a new checkout or a rebuild after editing PHP, CSS or JavaScript.
+set -eu
+cd "$(dirname "$0")/.."
+if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
+    echo 'Install Docker Desktop with Docker Compose, then run ./bin/start again.' >&2
+    exit 1
+fi
+if ! docker info >/dev/null 2>&1; then
+    echo 'Start Docker Desktop, wait for the engine to be ready and run ./bin/start again.' >&2
+    exit 1
+fi
+./bin/setup
+docker compose up --wait --wait-timeout 180
+address=$(docker compose port web 3000 | head -1)
+printf '\nOpen Dosemark at http://localhost:%s/\n' "${address##*:}"

@@ -491,3 +491,5 @@ output:empty{display:none}
 
 #updates{position:sticky;top:10px;z-index:8;box-shadow:0 4px 16px #28235c17;background:var(--navy);color:white}
 #updates a{flex:1;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+#about .btn + .btn{margin-top:10px}

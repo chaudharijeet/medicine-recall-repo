@@ -73,6 +73,7 @@
             </button>
         <?php endforeach ?>
     </form>
+    <a class="link separated" download href="/assets/classroom-kit.pdf"><?=icon('download',16)?>Download the classroom kit (PDF)</a>
 </dialog>
 <dialog id="about" aria-labelledby="about-title">
     <div class="modal-heading"><h2 id="about-title">How Dosemark works</h2><button data-close aria-label="Close"><?=icon('x')?></button></div>
@@ -81,9 +82,11 @@
         <li><b>Register one packet at a time.</b> Use the printed batch or leave it unknown for a cut strip. Check all scanned text.</li>
         <li><b>Draw your mark</b> on the outer envelope without covering text or damaging the seal. It helps you find the packet. Always verify the printed details.</li>
         <li><b>Check the demo notices.</b> Even a finished packet can match a new recall. “Monitoring” only means no current match in this demo.</li>
-        <li><b>Try the full workflow.</b> Use the demo switcher to issue a pharmacy receipt, draft a notice as the editor, then publish it as the reviewer.</li>
+        <li><b>Connect a pharmacy</b> in Account &amp; preferences. Use your code at the demo pharmacy checkout to save a packet automatically.</li>
+        <li><b>Try a recall.</b> Use Demo mode to draft a notice as the editor and publish it as the reviewer. Return to Customer to check the inbox.</li>
     </ol>
     <p>For real medicine concerns, consult your pharmacist or clinician. Never change treatment based on this demo.</p>
+    <a class="btn full" download href="/assets/classroom-kit.pdf"><?=icon('download',17)?>Classroom kit · 2-page PDF</a>
     <button class="btn primary full" data-close>Got it</button>
 </dialog>
 <?php if ($customer) { require __DIR__.'/dialogs.php'; } ?>
