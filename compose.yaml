@@ -1,0 +1,38 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: dosemark
+      MYSQL_USER: dosemark
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Run ./bin/setup first}
+    volumes:
+      - mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u dosemark dosemark -e 'SELECT 1' >/dev/null"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+  web:
+    build: .
+    image: dosemark-local
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD:?Run ./bin/setup first}
+      SECURE_COOKIES: ${SECURE_COOKIES:-0}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:3000/health.php') ? 0 : 1);"]
+      interval: 20s
+      start_period: 10s
+      start_interval: 2s
+      timeout: 5s
+      retries: 3
+    command: ["sh", "-c", "php bin/migrate.php && exec php -S 0.0.0.0:3000 -t public"]
+volumes:
+  mysql:

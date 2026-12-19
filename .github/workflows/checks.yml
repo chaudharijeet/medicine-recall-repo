@@ -1,0 +1,35 @@
+name: Dosemark checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dosemark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  classroom:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Build PHP and start the demo with an isolated MySQL volume
+        run: |
+          ./bin/setup
+          docker compose up --wait --wait-timeout 180
+      - name: Lint PHP and test batch matching, receipts and scope
+        run: docker compose exec -T web sh bin/check
+      - name: Run the browser scenarios using Chrome on the runner
+        run: |
+          npm ci --ignore-scripts
+          CHROME="$(command -v google-chrome)" npm test
+      - name: Stop test services
+        if: always()
+        run: if [ -f .env ]; then docker compose down; fi

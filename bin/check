@@ -1,0 +1,9 @@
+#!/bin/sh
+# Run inside the web container or with a standalone PHP + MySQL test database.
+set -eu
+cd "$(dirname "$0")/.."
+for file in app/*.php views/*.php public/*.php bin/*.php tests/*.php; do
+    php -l "$file" > /dev/null
+done
+php bin/migrate.php
+php tests/domain.php

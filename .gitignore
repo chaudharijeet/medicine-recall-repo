@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+.DS_Store
+node_modules/
+vendor/
+var/
+*.log
+*.sqlite*
+*.pem
+*.key
+coverage/
+test-results/
+playwright-report/
