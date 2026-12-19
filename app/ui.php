@@ -109,6 +109,8 @@ function badge(string $status): string
 {
     [$symbol,$label] = match ($status) {
         'exact' => ['triangle-alert','Recall match'],
+        'past-exact' => ['history','Recall · past packet'],
+        'past-possible' => ['history','Check past packet'],
         'possible' => ['circle-alert','Possible match'],
         'missing' => ['circle-alert','Batch missing'],
         'monitor' => ['shield-check','Monitoring'],
@@ -166,9 +168,13 @@ function groupPackets(array $packets, array $matches): array
                 $g['status']='missing';
             }
         }
-        if (isset($matches[$p['id']]) && $g['status']!=='exact') {
-            $g['match']=$matches[$p['id']];
-            $g['status']=status($p,$g['match']);
+        if (isset($matches[$p['id']])) {
+            $candidate=$matches[$p['id']];
+            $existing=$g['match'];
+            if (!$existing || matchPriority($candidate) > matchPriority($existing)) {
+                $g['match']=$candidate;
+                $g['status']=status($p,$candidate);
+            }
         }
         unset($g);
     }
@@ -199,4 +205,19 @@ function alertMessage(array $a): string
         default => 'Check the printed batch with a pharmacist.',
     };
     return 'Dosemark demo. '.eventLabel($a).'. Envelope mark: '.markName($a['mark']).'. '.$instruction.' Ref '.$a['reference'].'.';
+}
+
+function matchPriority(array $event): int
+{
+    return ($event['kind']==='Exact' ? 2 : 0) + ($event['packet_state']==='Current' ? 1 : 0);
+}
+
+/** Always include affected packets, even when the household bought more of the same medicine. */
+function cardPackets(array $group, array $byPacket): array
+{
+    $items = array_values(array_filter($group['packets'], static fn($p) =>
+        !$group['active'] || $p['state']==='Current' || isset($byPacket[$p['id']])));
+    $rank = static fn($p) => isset($byPacket[$p['id']]) ? matchPriority($byPacket[$p['id']]) : -1;
+    usort($items,static fn($a,$b) => $rank($b) <=> $rank($a));
+    return $items;
 }

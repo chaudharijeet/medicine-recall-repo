@@ -25,7 +25,7 @@ if ($syncedId && ($sync=array_column($packets,null,'id')[$syncedId]??null)): ?>
     $exact = $lead['kind']==='Exact'; ?>
     <section class="hero <?=$exact?'':'warning'?>" aria-label="Priority notice">
         <div class="hero-copy">
-            <div class="eyebrow"><?=icon($exact?'triangle-alert':'circle-alert',17)?><?=$exact?'Recall alert':'Check your batch'?></div>
+            <div class="eyebrow"><?=icon($exact?'triangle-alert':'circle-alert',17)?><?=$exact?'Recall alert':'Check your batch'?><?=$lead['packet_state']==='Current'?'':' · Past purchase'?></div>
             <h2>Check your <?=h($lead['name'])?></h2>
             <p><?= $lead['batch']!==null?'Batch <strong>'.h($lead['batch']).'</strong>':'Batch unknown' ?><span>·</span> Purchased <?=niceDate($lead['bought_on'])?><?=$lead['packet_state']==='Current'?'':' · '.h($lead['packet_state'])?></p>
             <a class="btn dark" href="/?page=alert&amp;id=<?=$lead['id']?>">Review alert <?=icon('arrow-right',17)?></a>
@@ -68,12 +68,15 @@ if ($syncedId && ($sync=array_column($packets,null,'id')[$syncedId]??null)): ?>
         $ps = $g['packets'];
         $groupId = $m['product_id'];
         $visible = $g['active'];
-        $showPackets = $visible ? array_values(array_filter($ps,static fn($p)=>$p['state']==='Current')) : $ps;
+        $showPackets = cardPackets($g,$byPacket);
         $knownBatches = array_filter(array_column($ps,'batch'),static fn($v)=>$v!==null);
         $batchCount = count(array_unique($knownBatches));
         $status=$g['status'];
         $match=$g['match'];
         $showStatus=$visible || $match ? $status : 'archived';
+        if ($match && $match['packet_state']!=='Current') {
+            $showStatus='past-'.$status;
+        }
         $keywords=implode(' ',[$m['name'],$m['form'],$m['maker'],...array_column($ps,'batch'),...array_column($ps,'pharmacy')]); ?>
         <article class="card" data-item="<?=h($keywords)?>" data-groups="<?=$visible?'current':'past'?> <?=$status!=='monitor'?'attention':''?>" <?=$visible?'':'hidden'?>>
             <div class="card-name">
@@ -89,14 +92,15 @@ if ($syncedId && ($sync=array_column($packets,null,'id')[$syncedId]??null)): ?>
                     <a href="/?page=medicine&amp;id=<?=$groupId?>"><?=icon('history')?>View history</a>
                     <button data-add="<?=$groupId?>"><?=icon('plus')?>Add another packet</button>
                     <?php if ($match): ?><a href="/?page=alert&amp;id=<?=$match['id']?>"><?=icon('bell')?>Review alert</a><?php endif ?>
-                    <a href="/?page=packet&amp;id=<?=$showPackets[0]['id']?>"><?=icon('package')?>Latest packet</a>
+                    <a href="/?page=packet&amp;id=<?=$ps[0]['id']?>"><?=icon('package')?>Latest packet</a>
                 </div>
             </details>
             <div class="card-status">
                 <?=badge($showStatus)?>
                 <div class="symbols">
                     <?php foreach (array_slice($showPackets,0,3) as $p): ?>
-                        <a href="/?page=packet&amp;id=<?=$p['id']?>" class="symbol <?=isset($byPacket[$p['id']])?'matched-mark':''?>" title="<?=h(markName($p['mark']).' · '.($p['batch']??'Unknown batch'))?>" aria-label="Packet with <?=h(markName($p['mark']))?>"><?=mark($p['mark'])?></a>
+                        <?php $caption=markName($p['mark']).' · '.($p['batch']??'Unknown batch').' · '.$p['state']; ?>
+                        <a href="/?page=packet&amp;id=<?=$p['id']?>" class="symbol <?=isset($byPacket[$p['id']])?'matched-mark':''?>" title="<?=h($caption)?>" aria-label="<?=h($caption)?>"><?=mark($p['mark'])?></a>
                     <?php endforeach ?>
                     <?php if (count($showPackets)>3): ?><span>+<?=count($showPackets)-3?></span><?php endif ?>
                 </div>

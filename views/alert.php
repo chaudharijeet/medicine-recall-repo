@@ -12,7 +12,7 @@ $liveAlert = !$stale && in_array($a['kind'],['Exact','Possible'],true);
 <?php if ($stale): ?>
     <a class="callout info" href="/?page=alert&amp;id=<?=$latest['id']?>">A more recent update replaces this message. <strong>See update <?=icon('arrow-right')?></strong></a>
 <?php else: ?>
-    <div class="callout <?=$liveAlert?'danger':'info'?>"><?=icon($liveAlert?'triangle-alert':'info',23)?><p><?=alertCopy($a)?></p></div>
+    <div class="callout <?=$liveAlert?($a['kind']==='Exact'?'danger':'caution'):'info'?>"><?=icon($liveAlert?'triangle-alert':'info',23)?><p><?=alertCopy($a)?></p></div>
 <?php endif ?>
 <div class="split">
     <div class="stack">
@@ -20,21 +20,30 @@ $liveAlert = !$stale && in_array($a['kind'],['Exact','Possible'],true);
             <div class="product-title"><?=art($a)?><div><h2><?=h($a['name'])?></h2><p><?=h($a['form'].' · '.$a['maker'])?></p></div></div>
             <dl class="facts">
                 <dt>Recall scope</dt><dd><?=h($a['target_batch']===null?'All batches':'Batch '.$a['target_batch'])?></dd>
+                <?php if ($a['kind']==='Possible' && $a['batch']!==null): ?>
+                    <dt>Batch when alerted</dt><dd>Unknown</dd>
+                <?php endif ?>
                 <dt>Registered batch</dt><dd><?=h($a['batch']??'Unknown')?></dd>
                 <dt>Purchase</dt><dd><?=niceDate($a['bought_on'])?> · <?=h(quantity($a))?></dd>
                 <dt>Pharmacy</dt><dd><?=h($a['pharmacy'])?></dd>
                 <dt>Packet status</dt><dd><?=h($a['packet_state'])?></dd>
             </dl>
+            <?php if ($liveAlert && $a['packet_state']!=='Current'): ?>
+                <h3>This is a past purchase</h3>
+                <p>Keep the batch, purchase date and notice reference. If you already took a medicine covered by a real recall, ask a pharmacist or clinician what follow-up applies.</p>
+            <?php endif ?>
             <h3>Reason for the demo notice</h3>
             <p><?=h($a['reason'])?></p>
             <p class="note">Simulated by the notice editor and reviewer. No connection to a regulatory authority.</p>
             <a class="link" href="/?page=packet&amp;id=<?=$a['purchase_id']?>">Open purchase <?=icon('arrow-right',16)?></a>
         </section>
+        <?php if (!$stale): ?>
         <section class="panel">
             <h2>Message previews</h2>
             <p>No messages leave this workspace. These are examples of how your selected channels would look.</p>
             <?php messagePreviews($a['channels'],alertMessage($a)); ?>
         </section>
+        <?php endif ?>
     </div>
     <aside class="panel aside centered">
         <h2>Find this packet</h2>

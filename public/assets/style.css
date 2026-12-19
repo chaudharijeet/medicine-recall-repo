@@ -79,7 +79,7 @@ main.wrap{padding:41px 0 0;min-height:calc(100vh - 182px)}
 .eyebrow{gap:7px;font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--red)}
 .eyebrow .icon{stroke-width:2.3}
 .hero h2{font-size:clamp(23px,2.35vw,30px);letter-spacing:-.04em;margin:9px 0 5px;overflow-wrap:anywhere}
-.hero p{font-size:15px;color:#664e54}
+.hero p{font-size:15px;color:#664e54;overflow-wrap:anywhere}
 .hero p span{padding:0 9px}
 .hero p strong{font-weight:650}
 .hero .btn{margin-top:20px;gap:12px}
@@ -111,7 +111,7 @@ main.wrap{padding:41px 0 0;min-height:calc(100vh - 182px)}
 .search{padding:0 13px;gap:9px;cursor:text}
 .search input{width:191px;background:transparent;border:none;outline:none;font-size:14px;color:var(--ink);height:100%;padding:0}
 .search:focus-within{border-color:var(--purple);box-shadow:0 0 0 3px #6046e916}
-input::placeholder,textarea::placeholder{color:#898da1}
+input::placeholder,textarea::placeholder{color:#707487}
 .mode{padding:4px;gap:3px}
 .mode button{justify-content:center;height:100%;width:33px;border-radius:7px}
 .mode button:hover{color:var(--deep)}
@@ -138,10 +138,11 @@ input::placeholder,textarea::placeholder{color:#898da1}
 .art-vitamins img,.art-capsules img{width:84%}
 .badge{display:inline-flex;border-radius:20px;font-weight:650;font-size:12.5px;padding:5px 10px;line-height:1.45;gap:6px;white-space:nowrap;width:fit-content;background:#f1f2f8;color:#62687a}
 .badge .icon{stroke-width:2.1}
-.exact{background:#ffedec;color:var(--red)}
-.missing,.possible,.Draft{background:#fff4db;color:#985b08}
+.exact,.past-exact{background:#ffedec;color:var(--red)}
+.missing,.possible,.past-possible,.Draft{background:#fff4db;color:#985b08}
 .monitor,.Published{background:#e7f8f2;color:#127558}
-.symbols{position:relative;gap:6px;color:#72768a;font-size:12px}
+.card-status{flex-wrap:wrap;row-gap:7px}
+.symbols{position:relative;gap:6px;color:#64697e;font-size:12px}
 .symbol{display:grid;place-items:center;width:29px;height:29px;border-radius:8px;background:#f7f7fc;color:#3c3e5a;border:1px solid #e5e5ef;padding:4px}
 .symbol:hover{color:var(--purple);border-color:var(--purple)}
 .card-foot{min-height:46px;padding:12px 0 14px;gap:7px;border-top:1px solid #edeef4;font-size:13px;font-weight:500;color:var(--muted)}
@@ -152,7 +153,7 @@ input::placeholder,textarea::placeholder{color:#898da1}
 .list .card{display:grid;grid-template-columns:1.2fr 1fr .9fr;align-items:center;gap:4%;padding:16px 60px 16px 18px}
 .list .card-foot{border:0}
 .list .card-options{top:calc(50% - 16px)}
-.note,footer{gap:7px;font-size:13px;color:#72778b}
+.note,footer{gap:7px;font-size:13px;color:#64697e}
 .note{margin-top:23px}
 footer.wrap{margin-top:46px;border-top:1px solid var(--line);padding:20px 0 24px}
 footer>*{gap:7px}
@@ -471,7 +472,7 @@ output:empty{display:none}
 @media(max-width:610px){
   .actions:has([data-open=finder]+[data-open=receipt]) .primary{flex-basis:100%}
   .blister{width:113%;left:44%;top:43%}
-  .annotation svg{transform:rotate(-17deg) scaleY(-1);left:-14%;top:-49%;width:48px}
+  .annotation svg{transform:rotate(110deg);left:26%;top:-81%;width:61px}
 }
 @media(max-width:450px){.finder-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 

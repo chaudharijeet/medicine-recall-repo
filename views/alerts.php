@@ -9,7 +9,7 @@
             <span class="symbol"><?=mark($a['mark'])?></span>
             <div class="event-main">
                 <b><?=h($a['name'])?> <?php if (!$a['read_at']): ?><span class="unread">New</span><?php endif ?></b>
-                <small><?=h($a['batch']===null?'Batch unknown':'Batch '.$a['batch'])?> · Purchased <?=niceDate($a['bought_on'])?></small>
+                <small><?=h($a['kind']==='Possible'?'Batch unknown at alert':($a['batch']===null?'Batch unknown':'Batch '.$a['batch']))?> · Purchased <?=niceDate($a['bought_on'])?></small>
                 <small><?=eventTime($a['created_at'])?></small>
             </div>
             <?php if ($stale): ?><span class="badge">Replaced</span><?php else: ?><?=badge(match($a['kind']){'Exact'=>'exact','Possible'=>'possible',default=>$a['kind']})?><?php endif ?>

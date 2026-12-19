@@ -7,11 +7,11 @@
 <?php if ($added): ?>
 <div class="flash ok"><?=icon('circle-check',20)?>Packet saved. Draw your mark on the outer envelope now.<button data-dismiss aria-label="Dismiss"><?=icon('x')?></button></div>
 <?php endif ?>
-<?php if ($match): ?>
-<a class="callout <?=$match['kind']==='Exact'?'danger':'caution'?>" href="/?page=alert&amp;id=<?=$match['id']?>">
-    <?=icon('triangle-alert',22)?><div><b><?=eventLabel($match)?></b><p><?=alertCopy($match)?></p></div><strong>Review alert <?=icon('arrow-right')?></strong>
+<?php foreach ($active as $notice): if ($notice['purchase_id']!==$id) continue; ?>
+<a class="callout <?=$notice['kind']==='Exact'?'danger':'caution'?>" href="/?page=alert&amp;id=<?=$notice['id']?>">
+    <?=icon('triangle-alert',22)?><div><b><?=eventLabel($notice)?> · <?=h($notice['reference'])?></b><p><?=alertCopy($notice)?></p></div><strong>Review alert <?=icon('arrow-right')?></strong>
 </a>
-<?php endif ?>
+<?php endforeach ?>
 <?php $auto=one('SELECT channels FROM synced_sales WHERE workspace_id=? AND purchase_id=?',[$w,$id]); ?>
 <div class="split packet-layout">
     <section class="panel">

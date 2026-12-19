@@ -7,7 +7,7 @@
 <?php if ($match): ?>
     <a class="callout <?=$match['kind']==='Exact'?'danger':'caution'?>" href="/?page=alert&amp;id=<?=$match['id']?>">
         <?=icon('triangle-alert',22)?><div><b><?=eventLabel($match)?></b>
-        <p><?=h($match['batch']!==null?'Batch '.$match['batch']:'Batch unknown')?> · <?=niceDate($match['bought_on'])?> · <?=h(markName($match['mark']))?></p></div>
+        <p><?=h($match['batch']!==null?'Batch '.$match['batch']:'Batch unknown')?> · <?=niceDate($match['bought_on'])?> · <?=h(markName($match['mark']))?> · <?=h($match['packet_state'])?></p></div>
         <strong>Review alert <?=icon('arrow-right')?></strong>
     </a>
 <?php endif ?>

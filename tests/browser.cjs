@@ -1,6 +1,7 @@
 // Run against your local classroom instance. Each run creates unique synthetic records.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
+const axe = require('axe-core');
 const { randomBytes } = require('node:crypto');
 const url = process.env.TEST_URL || 'http://127.0.0.1:3000/';
 const executablePath = process.env.CHROME || undefined;
@@ -30,6 +31,16 @@ async function exercise(browser) {
         const opt = l(selector+' option').filter({hasText:name}).first();
         await l(selector).selectOption(await opt.getAttribute('value'));
     };
+    const audit = async screen => {
+        await p.evaluate(axe.source);
+        const violations=await p.evaluate(async()=>{
+            const result=await axe.run({runOnly:{
+                type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']
+            }});
+            return result.violations.map(v => v.id + ' at ' + v.nodes[0].target);
+        });
+        assert.deepEqual(violations,[],'Accessibility on '+screen+': '+violations.join(', '));
+    };
     const check = async w => {
         await p.setViewportSize({width:w,height:820});
         const width=await p.evaluate(()=>document.documentElement.scrollWidth);
@@ -40,6 +51,7 @@ async function exercise(browser) {
     assert.match(home.headers()['content-security-policy'],/frame-ancestors 'none'/);
     assert.match(home.headers()['cache-control'],/no-store/);
     assert.equal(await l('.card:visible').count(),6);
+    await audit('dashboard');
     for (const w of [320,375,390,440,640,768,970,1100,1360]) await check(w);
     await click('[data-filter=attention]');
     assert.equal(await l('.card:visible').count(),2);
@@ -67,6 +79,7 @@ async function exercise(browser) {
     console.log('ok CSRF, role guards, record isolation');
     await click('.hero .dark');
     await ready('#compare');
+    await audit('recall details');
     await check(360);
     await l('#compare input').fill('NV-2842');
     await click('#compare .primary');
@@ -114,6 +127,7 @@ async function exercise(browser) {
     console.log('ok single and multi-batch OCR, human review, comparisons, read state and registration against an existing notice');
     await click('.brand');
     await click('.actions [data-add]');
+    await audit('add medicine');
     await l('#add [name=product]').selectOption('new');
     await l('#add [name=name]').fill('Trial <b>X</b> 10 mg');
     await l('#add [name=maker]').fill('Demo Works');
@@ -123,12 +137,14 @@ async function exercise(browser) {
     assert.match(await text('main'),/Batch missing/);
     const incomplete=p.url();
     await switchTo('editor');
+    await audit('notice editor');
     await med('main [name=product]','Trial');
     await l('main [name=batch]').fill('AB-0007');
     await l('main [name=reason]').fill('A fictional classroom issue.\nTraining example.');
     await submit('main form .primary');
     assert.match(await text('main'),/Draft submitted/);
     await switchTo('reviewer');
+    await audit('recall review');
     await check(320);
     await l('main [name=confirm]').first().check();
     await submit('main form .primary');
@@ -144,10 +160,12 @@ async function exercise(browser) {
     await submit('main form button');
     await switchTo('customer');
     await nav('alerts');
+    await audit('inbox');
     assert.match(await text('main'),/Withdrawn/);
     await check(375);
     console.log('ok embedded text escaping, unknown batch, editor, reviewer, reconciling and withdrawal');
     await switchTo('cedar');
+    await audit('pharmacy');
     await med('main [name=product]','Novacil');
     await l('main [name=batch]').fill('NV-2841');
     await submit('main form button');
@@ -162,6 +180,7 @@ async function exercise(browser) {
     assert.equal(await l('[data-copy]').count(),0);
     await switchTo('customer');
     await nav('purchases');
+    await audit('purchases');
     await click('[data-open=receipt]');
     await l('#receipt [name=code]').fill(code);
     await submit('#receipt button.primary');
@@ -177,6 +196,7 @@ async function exercise(browser) {
     await check(320);
     console.log('ok blocked sale, store separation, receipt linking, prevention of repeat claims');
     await p.goto(url+'?page=account');
+    await audit('account');
     await l('[name=WhatsApp]').check();
     await submit('.panel:nth-child(2) .btn');
     assert(await l('[name=WhatsApp]').isChecked());
@@ -231,8 +251,29 @@ async function exercise(browser) {
     assert.match(await text('main'),/Welcome back/);
     await nav('purchases');
     assert.match(await text('main'),/ZZ01/);
+    console.log('ok preferences, account saving, sign-in and persistence');
+    await switchTo('editor');
+    await med('main [name=product]','Velora 10 mg');
+    await l('main [name=batch]').fill('VL-9253');
+    await l('main [name=reason]').fill('A delayed lab report in the classroom exercise.');
+    await submit('main form .primary');
+    await switchTo('reviewer');
+    await l('main [name=confirm]').first().check();
+    await submit('main form .primary');
+    await switchTo('customer');
+    const card=l('.card').filter({hasText:'Velora 10 mg'});
+    assert.match(await card.innerText(),/past packet/);
+    assert.match(await card.locator('.matched-mark').getAttribute('title'),/VL-9253.*Finished/);
+    assert.match(await card.locator('.symbol:not(.matched-mark)').getAttribute('title'),/VL-9308.*Current/);
+    await click('.hero .dark');
+    assert.match(await text('main'),/This is a past purchase/);
+    await click('.brand');
+    await card.locator('.symbol:not(.matched-mark)').click();
+    assert.match(await text('main'),/Monitoring/);
+    assert.equal(await l('main .callout.danger').count(),0);
     assert.deepEqual(errors,[]);
-    console.log('ok preferences, account saving, sign-in, persistence, no external page requests');
+    console.log('ok automated accessibility checks on nine views');
+    console.log('ok delayed recall for a finished packet, separate current batch, no external page requests');
 }
 
 (async()=>{
