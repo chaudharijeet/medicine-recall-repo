@@ -46,6 +46,9 @@ async function exercise(browser) {
         await p.setViewportSize({width:w,height:820});
         const width=await p.evaluate(()=>document.documentElement.scrollWidth);
         assert(width<=w,'Overflow on '+p.url()+' at '+w+' ('+width+')');
+        const crowded=await p.evaluate(()=>Array.from(document.querySelectorAll('.toolbar,.page-title,.card-status'))
+            .some(el => el.scrollWidth>el.clientWidth+1));
+        assert(!crowded, 'Crowded controls on '+p.url()+' at '+w);
     };
     const home=await p.goto(url);
     assert.equal(home.status(),200);
