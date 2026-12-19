@@ -6,3 +6,4 @@ public/assets/reader/*.js -diff linguist-vendored
 bin/start text eol=lf
 bin/setup text eol=lf
 bin/check text eol=lf
+Dosemark.zip binary

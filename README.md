@@ -1,5 +1,17 @@
 # Dosemark
 
+## Open the demo without installation
+
+[Open the private online demo](https://dosemark-wt-demo.blondeheart256.chatgpt.site) or [download Dosemark.zip](https://github.com/chaudharijeet/medicine-recall-repo/raw/refs/heads/demo-offline/Dosemark.zip) while signed in to GitHub. On a Mac, double-click the ZIP, then open **Dosemark.html** in Chrome or Safari. If Safari already unpacked the ZIP, open the HTML file in Downloads.
+
+Choose **Review alert** and compare the batch numbers **NV-2841** and **NV-3012**. You can also try **Scan packet → Try sample**.
+
+The portable demo runs PHP and SQLite inside your browser. Practice records are stored locally when browser storage is available. Your online and offline copies start with separate data. Use only fictional details.
+
+The [main branch](https://github.com/chaudharijeet/medicine-recall-repo/tree/main) contains the full PHP and MySQL submission. This branch adds a downloadable classroom copy. See [the build notes](browser/README.md) to recreate it.
+
+## About the project
+
 **Which strip was recalled?** Two purchases can have the same medicine name, strength and manufacturer, yet come from different batches. Dosemark gives each packet a simple mark you can draw on its outer envelope. When a notice arrives, the mark helps you find that specific purchase and check the printed batch.
 
 A dynamic **PHP 8.4 + MySQL 8.4** Web Technology project. The medicines, shops and notices are fictional. Never enter real health or contact information. This classroom prototype has no live regulator feed, external messaging or medical decision-making capability.
@@ -8,19 +20,19 @@ A dynamic **PHP 8.4 + MySQL 8.4** Web Technology project. The medicines, shops a
 
 [Print the two-page demo kit](public/assets/classroom-kit.pdf) · [Run the classroom scenarios](docs/demo.md) · [Understand the PHP and WT syllabus](docs/how-it-works.md)
 
-## Try it on a Mac
+## Run the PHP and MySQL project on a Mac
 
 Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and start it. Docker runs both PHP and MySQL for you. Use a current Docker Compose v2 with support for health check start intervals. The first build downloads the images and needs internet access.
 
 If you already have this branch on your computer, open Terminal in its folder and run `./bin/start`. To get a new copy of the private project, sign in to GitHub with an account that has access and run these commands in Terminal.
 
 ```sh
-git clone --branch feature/medicine-tracking https://github.com/chaudharijeet/medicine-recall-repo.git
+git clone --branch main https://github.com/chaudharijeet/medicine-recall-repo.git
 cd medicine-recall-repo
 ./bin/start
 ```
 
-Open **[http://localhost:3000](http://localhost:3000)**. No sign-up, API key or separate PHP, MySQL or Node installation is needed to try the site. Once this work is merged, cloning the default branch will also work.
+Open **[http://localhost:3000](http://localhost:3000)**. No sign-up, API key or separate PHP, MySQL or Node installation is needed to try the site.
 
 1. Open **Review alert**. The notice covers Novacil 500 mg, batch `NV-2841`, marked with a triangle and dot.
 2. Compare `NV-3012`. It belongs to a different packet of the same medicine. A different batch gives no general guarantee of safety.

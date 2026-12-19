@@ -1,0 +1,11 @@
+import {boot} from './virtual.js';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+globalThis.self={location:{href:'blob:https://dosemark.invalid/worker'}};
+const vm=await boot(gunzipSync(readFileSync('runtime.gz')),'WORKER');
+vm.php.mkdir('/www/tests');
+const domain=readFileSync('../tests/domain.php','utf8');
+vm.php.writeFile('/www/tests/domain.php',domain);
+const r=await vm.php.run({scriptPath:'/www/tests/domain.php',method:'GET',relativeUri:'/test.php',headers:{host:'localhost'}});
+console.log(r.httpStatusCode, r.text, r.errors);
+if(r.httpStatusCode!==200||r.errors)process.exit(1);

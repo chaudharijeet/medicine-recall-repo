@@ -1,0 +1,25 @@
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {strict as assert} from 'node:assert';
+globalThis.self=globalThis;
+globalThis.location={href:'blob:https://dosemark.invalid/worker'};
+globalThis.WorkerGlobalScope=Object;
+globalThis.importScripts=()=>{throw Error('network request disabled');};
+globalThis.fetch=()=>{throw Error('network request disabled');};
+let send;
+globalThis.postMessage=resp=>{send(resp)};
+let nextid=0;
+function ask(req) {return new Promise((resolve,reject)=>{send=r=>r.result?resolve(r.result):reject(new Error(r.error));self.onmessage({data:{id:++nextid,...req}});})}
+await import('./engine.js');
+const wasm=gunzipSync(readFileSync('runtime.gz'));
+const r=await ask({wasm});
+assert.equal(r.status,200);
+assert(r.html.includes('NV-2841'));
+const csrf=r.html.match(/name="csrf" value="([a-f0-9]+)"/)[1];
+const detail=await ask({query:'?page=alert&id=1'});
+assert(detail.html.includes('id="compare"'));
+const upd=await ask({token:csrf});
+console.log('Dashboard, batch comparison and updates',upd.html);
+const sale=await ask({form:new URLSearchParams({csrf,action:'role',role:'cedar'}).toString()});
+assert(sale.html.includes('Record a sale'));
+console.log('Pharmacy role works in bundled worker.');

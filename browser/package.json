@@ -1,0 +1,1 @@
+{"name":"dosemark-portable-build","private":true,"type":"module","dependencies":{"@php-wasm/universal":"3.1.71","@php-wasm/web-8-4":"3.1.71","esbuild":"0.28.2"},"devDependencies":{"fake-indexeddb":"^6.2.9","jsdom":"^31.3.0"}}
