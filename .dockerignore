@@ -3,3 +3,6 @@
 .env*
 node_modules
 work
+playwright-report/
+test-results/
+docs/

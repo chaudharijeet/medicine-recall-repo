@@ -26,6 +26,13 @@ services:
       SECURE_COOKIES: ${SECURE_COOKIES:-0}
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:3000/health.php') ? 0 : 1);"]
+      interval: 20s
+      start_period: 10s
+      start_interval: 2s
+      timeout: 5s
+      retries: 3
     command: ["sh", "-c", "php bin/migrate.php && exec php -S 0.0.0.0:3000 -t public"]
 volumes:
   mysql:

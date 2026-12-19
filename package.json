@@ -1,0 +1,10 @@
+{
+  "name": "dosemark-browser-checks",
+  "private": true,
+  "scripts": {
+    "test": "node --check public/assets/app.js && node tests/browser.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
