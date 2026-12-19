@@ -6,3 +6,7 @@ work
 playwright-report/
 test-results/
 docs/
+
+browser/
+Dosemark.zip
+SECURITY.md

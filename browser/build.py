@@ -1,14 +1,16 @@
 from pathlib import Path
 import base64, json, hashlib, gzip, re, mimetypes
-import subprocess
+import subprocess, runpy
+from runtime import get_runtime, VERSION, SOURCE
 root=Path('..')
 assets=root/'public/assets'
 dist=Path('dist')
 dist.mkdir(parents=True, exist_ok=True)
-version='8_4_28'
-runtime=Path('node_modules/@php-wasm/web-8-4/asyncify')/version/'php_8_4.wasm'
+mimetypes.add_type('font/woff2', '.woff2')
+mimetypes.add_type('image/webp', '.webp')
+runtime=get_runtime()
 Path('runtime.gz').write_bytes(gzip.compress(runtime.read_bytes(),compresslevel=9,mtime=0))
-exec(Path('prepare.py').read_text())
+runpy.run_path('prepare.py')
 app=json.loads(Path('app.json').read_text())
 app['views/layout.php']=app['views/layout.php'].replace('<button class="btn primary full" data-close>Got it</button>', '<a data-credits download href="#credits" class="link separated">Credits and licenses</a>\n    <button class="btn primary full" data-close>Got it</button>')
 app['views/account.php']=app['views/account.php'].replace('Guest sessions are temporary.', 'Clearing site data removes all practice workspaces. Use fictional details only.')
@@ -21,7 +23,7 @@ def literal(obj):return json.dumps(obj,ensure_ascii=True).replace('<','\\u003c')
 def gz(b):return gzip.compress(b,compresslevel=7,mtime=0)
 def read(p):return (assets/p).read_text()
 icons=read('icons.svg').replace('id="','id="symbol-').replace('<svg ','<svg hidden aria-hidden="true" width="0" height="0" ',1)
-art={str(p.relative_to(assets)):uri(p) for p in [assets/'logo.svg',*(assets/'images').glob('*')]}
+art={str(p.relative_to(assets)):uri(p) for p in [assets/'logo.svg',*sorted((assets/'images').glob('*'))]}
 css=read('style.css')
 css=re.sub('url\\((fonts/[^)]+)\\)',lambda m:'url('+uri(assets/m.group(1))+')',css)
 css+="""
@@ -37,13 +39,17 @@ footer.wrap{flex-wrap:wrap}
 @media(prefers-reduced-motion:no-preference){.launch .wait:after{animation:load 1100ms infinite alternate ease-in-out}}
 @keyframes load{to{transform:translateX(100%)}}
 """
-licenses=[*(root/'docs/licenses').glob('*'),*(assets/'reader').glob('*.txt'),Path('node_modules/@php-wasm/web-8-4/LICENSE'),Path('node_modules/ini/LICENSE'),Path('node_modules/wasm-feature-detect/LICENSE')]
-credits="""Dosemark browser demo
+licenses=[*(root/'docs/licenses').glob('*'),*(assets/'reader').glob('*.txt'),Path('node_modules/@php-wasm/universal/LICENSE'),Path('node_modules/ini/LICENSE')]
+credits=f"""Dosemark browser demo
 A local adaptation of the PHP/MySQL classroom project using SQLite and an in-browser runtime.
 All practices, medicines, pharmacies and notices are simulated.
-The PHP runtime comes from WordPress Playground, @php-wasm/web-8-4 (PHP 8.4.28), @php-wasm/universal, @php-wasm/util, @php-wasm/logger and @php-wasm/stream-compression version 3.1.71 by the WordPress contributors, GPL-2.0-or-later.
-Project and source https://github.com/WordPress/wordpress-playground
-Packages https://www.npmjs.com/package/@php-wasm/web-8-4/v/3.1.71 and https://www.npmjs.com/package/@php-wasm/universal/v/3.1.71
+PHP {VERSION} uses the Asyncify web build from WordPress Playground pull request 4986.
+This pre-release browser build is pinned to the following source and verified by SHA-256.
+{SOURCE}
+PHP source https://github.com/php/php-src/tree/php-{VERSION}
+WordPress Playground runtime and @php-wasm/universal, util, logger, progress and stream-compression 3.1.71
+Copyright WordPress contributors. GPL-2.0-or-later.
+https://www.npmjs.com/package/@php-wasm/universal/v/3.1.71
 The original PHP license is available at https://www.php.net/license/3_01.txt
 The following open-source notices cover the included runtime, fonts, icons, label reader and runtime dependencies.
 """
@@ -97,7 +103,11 @@ html=f"""<!DOCTYPE html>
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffffff">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; script-src 'sha256-{sha}' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; font-src data:; connect-src 'self' blob: data:; worker-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
-<title>Dosemark · My medicines</title>
+<title>Dosemark · Classroom demo</title>
+<meta name="description" content="Two packets of the same medicine. Which batch was recalled? Try a fictional recall, scan a sample label and find the hand-drawn mark.">
+<meta property="og:title" content="Dosemark · Which packet was recalled?">
+<meta property="og:description" content="Try a fictional medicine recall in your browser. Compare two batches, scan a sample label and find the right packet. No sign-in required.">
+<meta property="og:type" content="website">
 <link rel="icon" href="{art['logo.svg']}">
 <style>{css}</style>
 </head>

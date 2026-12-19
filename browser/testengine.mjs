@@ -14,6 +14,8 @@ await import('./engine.js');
 const wasm=gunzipSync(readFileSync('runtime.gz'));
 const r=await ask({wasm});
 assert.equal(r.status,200);
+assert.match(r.html, /PHP 8\.4\.29 with SQLite/);
+console.log('Running PHP 8.4.29, confirmed by PHP_VERSION');
 assert(r.html.includes('NV-2841'));
 const csrf=r.html.match(/name="csrf" value="([a-f0-9]+)"/)[1];
 const detail=await ask({query:'?page=alert&id=1'});

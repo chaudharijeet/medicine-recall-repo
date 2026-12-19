@@ -8,4 +8,4 @@ const domain=readFileSync('../tests/domain.php','utf8');
 vm.php.writeFile('/www/tests/domain.php',domain);
 const r=await vm.php.run({scriptPath:'/www/tests/domain.php',method:'GET',relativeUri:'/test.php',headers:{host:'localhost'}});
 console.log(r.httpStatusCode, r.text, r.errors);
-if(r.httpStatusCode!==200||r.errors)process.exit(1);
+if(r.httpStatusCode!==200||r.errors||!r.text.includes('All 55 checks passed.'))process.exit(1);

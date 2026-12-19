@@ -10,7 +10,7 @@ schema=re.sub(r'^    INDEX .*,\n','',schema,flags=re.M)
 sqlite3.connect(':memory:').executescript(schema)
 files={'schema.sql':schema}
 for folder in ['app','views','public']:
- for p in (root/folder).glob('*.php'):
+ for p in sorted((root/folder).glob('*.php')):
   if p.name=='health.php':continue
   source=p.read_text()
   if p.name=='database.php':
@@ -43,8 +43,7 @@ for folder in ['app','views','public']:
   source=source.replace('NOW()', 'CURRENT_TIMESTAMP').replace(' FOR UPDATE','')
   if p.name=='layout.php':
    source=source.replace('Classroom demo · Fictional records and simulated alerts','Browser demo · Fictional records stored on this device').replace('    <button data-open="about">','    <a class="offline" href="./index.html" download="Dosemark.html"><?=icon(\'download\',16)?>Save offline copy</a>\n    <button data-open="about">')
-   source=source.replace('<p>This is a college prototype.', '<p>This copy runs PHP with a local SQLite database inside your browser. Your sample records stay in this browser profile. This is a college prototype.')
-   source=source.replace('    <a class="link separated" download href="/assets/classroom-kit.pdf">','    <a class="link separated" download href="/assets/classroom-kit.pdf">')
-  source=source.replace('on this server','in this browser profile').replace('Keep a copy','Keep a copy')
+   source=source.replace('<p>This is a college prototype.', '<p>This demo runs PHP <?=h(PHP_VERSION)?> with SQLite in your browser. It uses a pre-release browser build. Your sample records stay in this browser profile. This is a college prototype.')
+  source=source.replace('on this server','in this browser profile')
   files[str(p.relative_to(root))]=source
 Path('app.json').write_text(json.dumps(files))

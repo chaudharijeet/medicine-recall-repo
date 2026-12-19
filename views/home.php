@@ -25,7 +25,7 @@ if ($syncedId && ($sync=array_column($packets,null,'id')[$syncedId]??null)): ?>
     $exact = $lead['kind']==='Exact'; ?>
     <section class="hero <?=$exact?'':'warning'?>" aria-label="Priority notice">
         <div class="hero-copy">
-            <div class="eyebrow"><?=icon($exact?'triangle-alert':'circle-alert',17)?><?=$exact?'Recall alert':'Check your batch'?><?=$lead['packet_state']==='Current'?'':' · Past purchase'?></div>
+            <div class="eyebrow"><?=icon($exact?'triangle-alert':'circle-alert',17)?><?=$exact?'Simulated recall':'Demo batch check'?><?=$lead['packet_state']==='Current'?'':' · Past purchase'?></div>
             <h2>Check your <?=h($lead['name'])?></h2>
             <p><?= $lead['batch']!==null?'Batch <strong>'.h($lead['batch']).'</strong>':'Batch unknown' ?><span>·</span> Purchased <?=niceDate($lead['bought_on'])?><?=$lead['packet_state']==='Current'?'':' · '.h($lead['packet_state'])?></p>
             <a class="btn dark" href="/?page=alert&amp;id=<?=$lead['id']?>">Review alert <?=icon('arrow-right',17)?></a>

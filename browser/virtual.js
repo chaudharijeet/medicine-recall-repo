@@ -1,5 +1,5 @@
 import { PHP, loadPHPRuntime } from '@php-wasm/universal';
-import * as loader from './node_modules/@php-wasm/web-8-4/asyncify/php_8_4.js';
+import * as loader from './.runtime/php_8_4.js';
 import sources from './app.json' with {type:'json'};
 const enc=new TextEncoder();
 export async function boot(wasmBinary,runtime){

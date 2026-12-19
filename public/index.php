@@ -41,7 +41,7 @@ if (!$account) {
     session_unset();
     go();
 }
-$who = $account['username'] ?? 'Jeet';
+$who = $account['username'] ?? 'Guest';
 $flash = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);
 $query = static fn(string $k): string => is_string($_GET[$k]??null)?trim($_GET[$k]):'';
