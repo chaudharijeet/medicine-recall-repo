@@ -9,7 +9,8 @@ const username = 'student_' + randomBytes(6).toString('hex');
 const password = randomBytes(18).toString('hex');
 
 async function exercise(browser) {
-    const p = await browser.newPage({ viewport: {width: 1360,height: 880} });
+    const session = await browser.newContext({viewport:{width:1360,height:880}});
+    const p = await session.newPage();
     const errors = [];
     p.setDefaultTimeout(7000);
     p.on('pageerror',error=>errors.push(error.message));
@@ -67,14 +68,23 @@ async function exercise(browser) {
     console.log('ok dashboard, responsive widths, search, filters and list toggle');
     const packetLink=await l('.card .symbol').first().getAttribute('href');
     const csrf=await l('input[name=csrf]').first().inputValue();
-    const api = p.context().request;
-    assert.equal((await api.head(url)).status(),200);
-    assert.equal((await api.put(url)).status(),405);
-    assert.equal((await api.post(url,{form:{csrf:'invalid',action:'read_all'}})).status(),403);
-    assert.equal((await api.post(url,{form:{csrf,action:'publish',id:'1'}})).status(),403);
-    const foreign=await browser.newContext();
-    await foreign.request.get(url);
-    assert.equal((await foreign.request.get(new URL(packetLink,url).href)).status(),404);
+    // Send expected error requests in a separate tab in the same browser session.
+    // Chrome handles Secure cookies on loopback consistently for pages and fetch().
+    const guards = await session.newPage();
+    await guards.goto(url);
+    assert.equal(await guards.locator('input[name=csrf]').first().inputValue(),csrf);
+    const status = (method,form) => guards.evaluate(async ({method,form}) => {
+        const response=await fetch('/',{method,body:form?new URLSearchParams(form):undefined});
+        return response.status;
+    },{method,form});
+    assert.equal(await status('HEAD'),200);
+    assert.equal(await status('PUT'),405);
+    assert.equal(await status('POST',{csrf:'invalid',action:'read_all'}),403);
+    assert.equal(await status('POST',{csrf,action:'publish',id:'1'}),403);
+    await guards.close();
+    const foreign=await browser.newPage();
+    await foreign.goto(url);
+    assert.equal((await foreign.goto(new URL(packetLink,url).href)).status(),404);
     await foreign.close();
     console.log('ok CSRF, role guards, record isolation');
     await click('.hero .dark');
@@ -263,8 +273,11 @@ async function exercise(browser) {
     await viewer.click('#login .primary');
     await viewer.waitForSelector('.hero');
     const unread=Number(await viewer.innerText('nav .count'));
-    const isolated=await api.get(url+'updates.php',{headers:{'X-Dosemark-View':'invalid'}});
-    assert.deepEqual(await isolated.json(),{changedSession:true});
+    const isolated=await p.evaluate(async() => {
+        const response=await fetch('/updates.php',{headers:{'X-Dosemark-View':'invalid'}});
+        return response.json();
+    });
+    assert.deepEqual(isolated,{changedSession:true});
     await switchTo('editor');
     await med('main [name=product]','Velora 10 mg');
     await l('main [name=batch]').fill('VL-9253');
