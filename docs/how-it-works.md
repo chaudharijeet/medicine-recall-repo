@@ -17,12 +17,12 @@ The same matching function runs in the other direction when the reviewer publish
 
 | Part | Purpose | Where to look |
 | --- | --- | --- |
-| PHP | Handles forms, validates input, decides matches and renders pages | [app/http.php](../app/http.php), [app/domain.php](../app/domain.php) |
-| MySQL | Persists records, enforces relationships and commits operations together | [Initial tables](../database/001_initial.sql), [pharmacy consent](../database/002_pharmacy_consent.sql) |
-| HTML and CSS | Provide page structure, forms, responsive layouts and the mark drawings | [views](../views), [style.css](../public/assets/style.css), [app/ui.php](../app/ui.php) |
-| JavaScript | Opens dialogs, filters cards, compares printed codes and checks for updates | [app.js](../public/assets/app.js) |
+| PHP | Handles forms, validates input, decides matches and renders pages | [app/http.php](../app/http.php), [app/domain.php](../app/domain.php), [public/router.php](../public/router.php) |
+| MySQL | Persists records, enforces relationships and commits operations together | [Initial tables](../database/001_initial.sql), [pharmacy consent](../database/002_pharmacy_consent.sql), [hardening indexes](../database/003_hardening_indexes.sql) |
+| HTML and CSS | Provide page structure, forms, Easy Reading mode, gentle animations and marks | [views](../views), [style.css](../public/assets/style.css), [app/ui.php](../app/ui.php) |
+| JavaScript & PWA | Opens dialogs, filters cards, compares codes, polls updates, and registers the offline shell | [app.js](../public/assets/app.js), [sw.js](../public/sw.js), [manifest.webmanifest](../public/manifest.webmanifest), [offline.html](../public/offline.html) |
 | Local OCR | Optical character recognition reads candidate text from a cropped photo | [label.js](../public/assets/label.js) and the bundled English reader |
-| Docker Compose | Starts a PHP web server and MySQL with compatible settings | [compose.yaml](../compose.yaml) |
+| Docker Compose | Starts a multi-worker PHP web server and MySQL with compatible settings | [compose.yaml](../compose.yaml) |
 | Git and GitHub | Record changes, keep the feature branch separate and allow review in a pull request | [checks.yml](../.github/workflows/checks.yml) runs the automated pipeline |
 
 ## Link to the WT notes
