@@ -75,7 +75,7 @@ function splitSqlStatements(string $sql): array
 }
 
 $lock = one("SELECT GET_LOCK('dosemark_migrate', 30) AS acquired");
-if (($lock['acquired'] ?? 0) !== 1) {
+if ((int)($lock['acquired'] ?? 0) !== 1) {
     fwrite(STDERR, "Could not acquire migration lock.\n");
     exit(1);
 }

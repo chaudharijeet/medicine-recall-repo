@@ -29,7 +29,7 @@
     <nav aria-label="Main">
         <?php foreach (['home' => ['pill', 'My medicines'], 'purchases' => ['receipt-text', 'Purchases'], 'alerts' => ['bell', 'Alerts']] as $key => [$ico, $text]): ?>
         <a href="<?=$key === 'home' ? '/' : '/?page='.$key?>" <?=$key === $navKey ? 'aria-current="page"' : ''?>>
-            <?=icon($ico, 19)?><?=$text?><?php if ($key === 'alerts' && $unread): ?><span class="count"><?=$unread?><span class="sr"> unread</span></span><?php endif ?>
+            <?=icon($ico, 19)?><?=$text?><?php if ($key === 'alerts' && $unread): ?><span class="count"><?=$unread?></span><span class="sr unread-sr"> unread</span><?php endif ?>
         </a>
         <?php endforeach ?>
     </nav>

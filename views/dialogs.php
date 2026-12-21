@@ -51,7 +51,7 @@
     <p>Take or pick a close-up photo of the printed batch. Photos stay private on this device and are never uploaded.</p>
     <div class="scan-box">
         <img src="/assets/images/scan-demo.png" alt="Sample Novacil 500 mg pack showing batch NV-2841" id="scan-preview">
-        <progress id="scan-progress" max="100" value="0" hidden></progress>
+        <progress id="scan-progress" max="100" value="0" hidden aria-label="Reading label progress"></progress>
         <div class="scan-controls"><label class="btn primary"><?=icon('camera')?>Choose photo<input type="file" accept="image/png,image/jpeg,image/webp" id="photo" class="sr"></label>
         <button class="btn" type="button" id="try-scan">Try sample</button></div>
     </div>

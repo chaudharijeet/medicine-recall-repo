@@ -325,7 +325,15 @@ async function exercise(browser) {
             statuses[path] = { status: r.status, type: r.headers.get('content-type') || '' };
         }
         const manifest = await (await fetch('/manifest.webmanifest')).json();
-        return { statuses, manifestName: manifest.short_name, swActive: Boolean((await navigator.serviceWorker?.getRegistration())?.active || (await navigator.serviceWorker?.getRegistration())?.installing) };
+        let swActive = false;
+        if (navigator.serviceWorker) {
+            const reg = await Promise.race([
+                navigator.serviceWorker.ready,
+                new Promise(resolve => setTimeout(() => resolve(null), 2000)),
+            ]) || await navigator.serviceWorker.getRegistration();
+            swActive = Boolean(reg && (reg.active || reg.waiting || reg.installing));
+        }
+        return { statuses, manifestName: manifest.short_name, swActive };
     });
     assert.equal(pwa.statuses['/manifest.webmanifest'].status, 200);
     assert.match(pwa.statuses['/manifest.webmanifest'].type, /manifest\+json/);

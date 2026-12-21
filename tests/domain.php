@@ -136,7 +136,7 @@ try {
     rejects(fn()=>draft($w,$a,'OK12','','Missing ref'),'Reject empty notice reference in draft()');
     audit($w,str_repeat('A',45),str_repeat('B',200));
     $clamped=one('SELECT CHAR_LENGTH(actor) AS a, CHAR_LENGTH(description) AS d FROM activity WHERE workspace_id=? ORDER BY id DESC LIMIT 1',[$w]);
-    check($clamped['a']===30 && $clamped['d']===160,'Clamp audit actor and description lengths safely');
+    check((int)$clamped['a']===30 && (int)$clamped['d']===160,'Clamp audit actor and description lengths safely');
     $nested=atomic(fn()=>atomic(fn()=>42));
     check($nested===42,'Nested atomic() reuses outer transaction cleanly');
     echo "All $checks checks passed.\n";
