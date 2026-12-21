@@ -6,7 +6,7 @@ A dynamic **PHP 8.4 + MySQL 8.4** Web Technology project. The medicines, shops a
 
 ![Dosemark on a desktop with a recall for the triangle-marked packet and six current medicines](docs/dashboard.webp)
 
-[Print the two-page demo kit](public/assets/classroom-kit.pdf) · [Run the classroom scenarios](docs/demo.md) · [Understand the PHP and WT syllabus](docs/how-it-works.md)
+[Software Requirements Specification (SRS)](docs/SRS.md) · [Print the two-page demo kit](public/assets/classroom-kit.pdf) · [Run the classroom scenarios](docs/demo.md) · [Understand the PHP and WT syllabus](docs/how-it-works.md)
 
 ## Try it on a Mac
 
@@ -52,6 +52,8 @@ If the page is unavailable, make sure Docker Desktop is running, then check `doc
 - Keep uncertain matches separate from confirmed ones. A missing batch can be supplied later. An earlier alert remains visible when a new update replaces it.
 - Keep an inbox and preview SMS, WhatsApp and email text. A visible customer tab checks for new purchases and alerts every 15 seconds. Closing the site stops these checks.
 - Read one clearly printed English label or invoice line locally using the bundled Tesseract.js reader. The site does not upload your image. Recognition can misread small, reflective or cut labels.
+- Install Dosemark as a phone app (PWA) with a static offline fallback page, and toggle **Larger text** Easy Reading mode from the footer, account menu, or Account & preferences.
+- Route requests through `public/router.php` so PWA files receive proper MIME/cache headers and unknown paths return `404` without creating guest workspaces.
 
 ## Run the checks
 
