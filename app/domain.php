@@ -72,8 +72,8 @@ function newProduct(int $workspaceId, string $name, string $maker, string $form,
 
 function audit(int $workspaceId, string $actor, string $description): void
 {
-    $safeActor = mb_substr($actor, 0, 30, 'UTF-8');
-    $safeDescription = mb_substr($description, 0, 160, 'UTF-8');
+    $safeActor = function_exists('mb_substr') ? mb_substr($actor, 0, 30, 'UTF-8') : substr($actor, 0, 30);
+    $safeDescription = function_exists('mb_substr') ? mb_substr($description, 0, 160, 'UTF-8') : substr($description, 0, 160);
     run('INSERT INTO activity (workspace_id, actor, description) VALUES (?,?,?)', [$workspaceId, $safeActor, $safeDescription]);
 }
 

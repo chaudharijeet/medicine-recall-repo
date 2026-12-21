@@ -463,6 +463,7 @@ if (updates) {
                 return;
             }
             let count = get('.count', nav);
+            let unreadSr = get('.unread-sr', nav);
             if (data.unread) {
                 if (!count) {
                     count = document.createElement('span');
@@ -470,8 +471,15 @@ if (updates) {
                     nav.append(count);
                 }
                 count.textContent = data.unread;
+                if (!unreadSr) {
+                    unreadSr = document.createElement('span');
+                    unreadSr.className = 'sr unread-sr';
+                    unreadSr.textContent = ' unread';
+                    nav.append(unreadSr);
+                }
             } else {
                 count?.remove();
+                unreadSr?.remove();
             }
             if (data.latestAlert > Number(updates.dataset.alert)) {
                 announce('New recall information is available. Tap to check your alerts.', '/?page=alerts');
