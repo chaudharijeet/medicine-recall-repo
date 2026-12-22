@@ -233,12 +233,16 @@ async function exercise(browser) {
     const mark=await text('.checkout-mark h3');
     await check(320);
     await switchTo('customer');
-    await click('.callout.info');
+    const confirmation = p.getByRole('link', {name: /View confirmation/});
+    assert.match(await confirmation.innerText(), /AUTO-033/);
+    await confirmation.click();
     assert.match(await text('main'),/Purchase confirmation/);
     assert.equal(await text('.centered h3'),mark);
     assert.equal(await l('details.channel').count(),3);
     await click('details.channel summary');
     assert((await text('details.channel p')).includes(mark));
+    await p.goto(url);
+    assert.equal(await confirmation.count(), 0, 'Show the purchase confirmation only once');
     await p.goto(url+'?page=account');
     await submit('#pharmacies .link');
     assert.equal(await l('#pharmacies [data-copy]').count(),0);
@@ -352,7 +356,18 @@ async function exercise(browser) {
     assert.equal(missingResp.headers()['set-cookie'], undefined);
     const anonUpdates = await missingRoute.evaluate(async () => (await fetch('/updates.php')).json());
     assert.deepEqual(anonUpdates, { changedSession: true });
+    await missingRoute.goto(new URL('/offline.html', url).href);
+    await missingRoute.evaluate(async () => {
+        await caches.open('dosemark-shell-v1');
+        await caches.open('another-app');
+    });
     await missingRoute.goto(url);
+    await missingRoute.waitForFunction(async () =>
+        (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated'
+    );
+    const cacheNames = await missingRoute.evaluate(() => caches.keys());
+    assert(cacheNames.includes('another-app'));
+    assert(!cacheNames.includes('dosemark-shell-v1'));
     await missingRoute.click('.profile');
     assert.match(await missingRoute.locator('.menu-title').innerText(), /Guest/);
     await missingRoute.close();

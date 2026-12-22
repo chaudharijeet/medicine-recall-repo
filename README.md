@@ -4,6 +4,10 @@
 
 # Dosemark
 
+**[Open the live demo](https://chaudharijeet.github.io/Dosemark/)** · [Contributors](CONTRIBUTORS.md)
+
+Use fictional data only. The demo runs in your browser without Docker or a login. It saves practice records locally when storage is available. The private PHP and MySQL project has a separate database and may have newer features.
+
 **Which strip was recalled?**
 
 *Mark each medicine packet with a simple hand-drawn symbol so you can match recalls to the exact purchase and printed batch.*
@@ -13,7 +17,6 @@
   <img src="https://img.shields.io/badge/MySQL-8.4-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL 8.4">
   <img src="https://img.shields.io/badge/Vanilla-ES_Modules-F7DF1E?style=for-the-badge&logo=javascript&logoColor=1B1D33" alt="Vanilla ES Modules">
   <img src="https://img.shields.io/badge/Installable-PWA-6046E9?style=for-the-badge" alt="Installable PWA">
-  <img src="https://img.shields.io/badge/WCAG_2.1-AA-116B56?style=for-the-badge" alt="WCAG 2.1 AA">
   <img src="https://img.shields.io/badge/Trackers-Zero-202237?style=for-the-badge" alt="Zero Runtime Trackers">
 </p>
 
@@ -60,8 +63,8 @@ Two purchases can share the same medicine name, strength, and manufacturer while
 | --- | --- |
 | **Packet Marks** | 16 color-independent hand-drawn SVG shapes (`Triangle with a dot`, `Circle with a plus`, `Two lines`, and more) with automatic `M1`–`Mn` fallback labels for larger histories. |
 | **Bidirectional Recall Reconciliation** | Tracks `Exact`, `Possible`, `Withdrawn`, and `Different` alert states across earlier purchases, newly added packets, delayed batch entries, and withdrawn notices. |
-| **On-Device Label OCR** | Self-hosted Tesseract.js WASM reads printed English labels and invoices offline, rejects ambiguous multi-batch scans, and requires explicit confirmation before saving. |
-| **Phone PWA &amp; Easy Reading Mode** | Installable web app manifest, standalone shortcuts, service worker shell caching, static offline fallback page, `Larger text` mode across screens, WCAG 2.1 AA contrast, and `>=44px` tap targets. |
+| **On-Device Label OCR** | Self-hosted Tesseract.js WASM reads printed English labels and invoices on the device once the reader loads, rejects ambiguous multi-batch scans, and requires explicit confirmation before saving. |
+| **Phone PWA &amp; Easy Reading Mode** | Installable web app manifest, standalone shortcuts, service worker shell caching, static offline fallback page, `Larger text` mode across screens, accessibility checks and larger touch targets. |
 | **Role Separation &amp; Checkout Guard** | Switch between **Customer**, **Cedar Pharmacy**, **Riverbend Chemists**, **Notice editor**, and **Reviewer** inside an isolated workspace. Published recalls block checkout; store-scoped consent codes link future sales automatically. |
 | **Defense-in-Depth Backend** | `public/router.php` enforces MIME/cache headers and returns `404` without creating throwaway workspaces; strict CSP, rotating CSRF tokens, row-locked `FOR UPDATE` rate limiting, idempotent retries, and isolated per-visitor workspaces. |
 
@@ -109,6 +112,17 @@ flowchart LR
 
 ## Quick Start
 
+Open the [browser demo](https://chaudharijeet.github.io/Dosemark/) for the tour below. For a classroom demonstration of server-side sessions and MySQL, use the [local setup](#local-setup).
+
+### Guided 2-Minute Tour
+
+1. **Review alert** — Inspect the recall notice for **Novacil 500 mg**, batch `NV-2841`, marked with a triangle and dot.
+2. **Compare batches** — Test `NV-3012` inside the comparator. It belongs to a different packet of the same medicine (note: a different batch does not guarantee safety in real life).
+3. **Find &amp; scan** — Try **Purchases → Find by mark** or **Scan packet → Try sample**, then confirm the suggested fields before saving.
+4. **Switch roles** — Open **Demo mode** to act as a pharmacy, notice editor, or reviewer, or download the two-page printable paper kit. All roles share your workspace's fictional records.
+
+## Local setup
+
 Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (with Docker Compose v2 supporting health check start intervals) and start it. No separate PHP, MySQL, or Node installation is required to run the app.
 
 ```sh
@@ -118,13 +132,6 @@ cd medicine-recall-repo
 ```
 
 Open **[http://localhost:3000](http://localhost:3000)**. The first build downloads Docker images and requires internet access.
-
-### Guided 2-Minute Tour
-
-1. **Review alert** — Inspect the recall notice for **Novacil 500 mg**, batch `NV-2841`, marked with a triangle and dot.
-2. **Compare batches** — Test `NV-3012` inside the comparator. It belongs to a different packet of the same medicine (note: a different batch does not guarantee safety in real life).
-3. **Find &amp; scan** — Try **Purchases → Find by mark** or **Scan packet → Try sample**, then confirm the suggested fields before saving.
-4. **Switch roles** — Open **Demo mode** to act as a pharmacy, notice editor, or reviewer, or download the two-page printable paper kit. All roles share your workspace's fictional records.
 
 Each guest visit starts with 11 packet records. To keep your practice list across browser restarts, open the avatar menu → **Account &amp; preferences** and save a made-up username with a practice-only password. Use a private window for a fresh guest workspace.
 
@@ -209,12 +216,7 @@ npm test
 
 ## Maintainers
 
-Defined in [`.github/CODEOWNERS`](.github/CODEOWNERS):
-
-| Maintainer | GitHub |
-| --- | --- |
-| Jeet Chaudhari | [@chaudharijeet](https://github.com/chaudharijeet) |
-| Kartik Pathak | [@kartikpathak100](https://github.com/kartikpathak100) |
+[Jeet Chaudhari](https://github.com/chaudharijeet) is the [code owner](.github/CODEOWNERS). See [Contributors](CONTRIBUTORS.md) for project credits.
 
 ---
 
