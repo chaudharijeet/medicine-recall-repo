@@ -27,11 +27,7 @@ if (!isset($_SESSION['w']) || $_SESSION['role'] !== 'customer'
 $workspaceId = (int)$_SESSION['w'];
 session_write_close();
 try {
-    $status = one('SELECT
-        (SELECT COALESCE(MAX(id),0) FROM alerts WHERE workspace_id=?) AS latestAlert,
-        (SELECT COUNT(*) FROM alerts WHERE workspace_id=? AND read_at IS NULL) AS unread,
-        (SELECT COALESCE(MAX(id),0) FROM purchases WHERE workspace_id=?) AS latestPurchase',
-        [$workspaceId, $workspaceId, $workspaceId]);
+    $status = customerSummary($workspaceId);
     echo json_encode($status, JSON_THROW_ON_ERROR);
 } catch (Throwable) {
     http_response_code(503);

@@ -65,8 +65,11 @@ async function exercise(browser) {
     await click('[data-filter=attention]');
     assert.equal(await l('.card:visible').count(),2);
     await click('[data-filter=past]');
-    assert.equal(await l('.card:visible').count(),1);
+    assert.equal(await l('.card:visible').count(),4);
+    await ready('.card:visible [title*="VL-9253"]:visible');
     await click('[data-filter=current]');
+    await l('[data-search]').fill('triangle with a dot');
+    assert.equal(await l('.card:visible').count(),1);
     await l('[data-search]').fill('NV-2841');
     assert.equal(await l('.card:visible').count(),1);
     await l('[data-search]').fill('');
@@ -136,17 +139,20 @@ async function exercise(browser) {
     assert.match(await text('#add select[name=product] option:checked'),/Novacil/);
     assert.equal(await l('#add [name=batch]').inputValue(),'NV-2841');
     assert(!await l('#packet-form').evaluate(form => form.checkValidity()));
+    assert.match(await l('#scan-source pre').textContent(),/NV-2841/);
     await l('#add [name=verified]').check();
     await submit('#packet-form button');
     assert.match(await text('main'),/Recall match/);
     await l('[name=state]').selectOption('Finished');
-    await submit('main .stack button');
+    await submit('main [data-state-save]');
     assert.match(await text('main'),/Recall match/);
     console.log('ok single and multi-batch OCR, human review, comparisons, read state and registration against an existing notice');
     await click('.brand');
     await click('.actions [data-add]');
     await audit('add medicine');
     await l('#add [name=product]').selectOption('new');
+    await l('#add [name=name]').fill('Velora 10mg');
+    assert.match(await text('#catalogue-hint'),/Juniper Pharma/);
     await l('#add [name=name]').fill('Trial <b>X</b> 10 mg');
     await l('#add [name=maker]').fill('Demo Works');
     await l('#add [name=unknown]').check();
@@ -261,6 +267,8 @@ async function exercise(browser) {
     console.log('ok consent, shop-specific auto-link, mark at checkout, purchase previews and disconnection');
     await p.goto(url+'?page=account');
     await l('main [name=username]').fill(username);
+    await l('main [name=password]').fill('😀'.repeat(19));
+    assert(!await l('main [name=password]').evaluate(field=>field.checkValidity()));
     await l('main [name=password]').fill(password);
     await submit('main .primary');
     await click('.profile');
@@ -309,14 +317,38 @@ async function exercise(browser) {
     console.log('ok another signed-in customer session receives the new alert without a manual refresh');
     const card=l('.card').filter({hasText:'Velora 10 mg'});
     assert.match(await card.innerText(),/past packet/);
-    assert.match(await card.locator('.matched-mark').getAttribute('title'),/VL-9253.*Finished/);
-    assert.match(await card.locator('.symbol:not(.matched-mark)').getAttribute('title'),/VL-9308.*Current/);
-    await click('.hero .dark');
+    assert.match(await card.locator('.matched-mark:visible').getAttribute('title'),/VL-9253.*Finished/);
+    assert.match(await card.locator('.symbol:not(.matched-mark):visible').getAttribute('title'),/VL-9308.*Current/);
+    assert.match(await text('.hero'),/NV-2841/);
+    await card.locator('.card-options summary').click();
+    await card.locator('.card-options a[href*="page=alert"]').click();
     assert.match(await text('main'),/This is a past purchase/);
     await click('.brand');
-    await card.locator('.symbol:not(.matched-mark)').click();
+    await card.locator('.symbol:not(.matched-mark):visible').click();
     assert.match(await text('main'),/Monitoring/);
     assert.equal(await l('main .callout.danger').count(),0);
+    const correct = async batch => {
+        await click('.correction summary');
+        await l('.correction [name=batch]').fill(batch);
+        await l('.correction [name=reason]').fill('Verified printed batch');
+        await l('.correction [name=confirm]').check();
+        await submit('.correction button');
+        assert.match(await text('main'),/Verified printed batch/);
+    };
+    await correct('VL-9253');
+    assert.equal(await l('main .callout.danger').count(),1);
+    await click('main .callout.danger');
+    const oldAlert=p.url();
+    await click('main a[href*="page=packet"]');
+    await correct('VL-9308');
+    assert.equal(await l('main .callout.danger').count(),0);
+    await p.goto(oldAlert);
+    assert.match(await text('main h1'),/Updated alert/);
+    assert.match(await text('main'),/Batch when alerted/);
+    assert.equal(await l('#compare').count(),0);
+    await click('main .callout.info');
+    assert.match(await text('main'),/does not match/);
+    console.log('ok verified batch correction and historical alert details');
     // Verify PWA manifest, service worker, offline fallback, icons, and router 404 handling.
     const pwa = await p.evaluate(async () => {
         const paths = [
@@ -384,6 +416,8 @@ async function exercise(browser) {
     assert.equal(await p.evaluate(() => document.documentElement.dataset.textSize), 'large');
     await p.reload();
     assert.equal(await p.evaluate(() => document.documentElement.dataset.textSize), 'large');
+    await check(320);
+    await ready('.reading-mark .mark');
     await audit('dashboard large text');
     await check(320);
     await click('footer [data-text-toggle]');

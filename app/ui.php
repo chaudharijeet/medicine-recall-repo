@@ -85,16 +85,45 @@ const MARKS = [
 
 function markName(int $id): string
 {
+    if ($id >= NUMBERED_MARK_BASE) {
+        $offset = $id - NUMBERED_MARK_BASE;
+        return array_values(NUMBERED_SHAPES)[intdiv($offset, 9)].' '.(1 + $offset % 9);
+    }
     return MARKS[$id][0] ?? 'M'.($id - count(MARKS));
 }
+
+function matchingMarks(string $term): array
+{
+    if ($term === '') return [];
+    $shapes = range(NUMBERED_MARK_BASE, NUMBERED_MARK_BASE + count(NUMBERED_SHAPES) * 9 - 1);
+    return array_values(array_filter([...array_keys(MARKS), ...$shapes],
+        static fn(int $id): bool => stripos(markName($id), $term) !== false));
+}
+
+function historyLinks(array $window, string $query): void
+{
+    if ($window['pages'] <= 1) return;
+    $page = $window['page']; ?>
+    <div class="history-pages" role="group" aria-label="History pages">
+        <?php if ($page > 1): ?><a class="btn" rel="prev" href="/?<?=h($query)?>&amp;pg=<?=$page - 1?>">Previous</a><?php endif ?>
+        <span>Page <?=$page?> of <?=$window['pages']?></span>
+        <?php if ($page < $window['pages']): ?><a class="btn" rel="next" href="/?<?=h($query)?>&amp;pg=<?=$page + 1?>">Next</a><?php endif ?>
+    </div>
+<?php }
 
 function mark(int $id): string
 {
     $label = markName($id);
-    $fontSize = strlen($label) > 3 ? 13 : 19;
+    $fontSize = min(19, (int) floor(51 / strlen($label)));
     $symbol = isset(MARKS[$id])
         ? '<path d="'.MARKS[$id][1].'"/>'
         : '<text x="20" y="28" font-size="'.$fontSize.'" text-anchor="middle">'.h($label).'</text>';
+    if ($id >= NUMBERED_MARK_BASE) {
+        $offset = $id - NUMBERED_MARK_BASE;
+        $shape = array_keys(NUMBERED_SHAPES)[intdiv($offset, 9)];
+        $y = $shape === 11 ? 29 : 26;
+        $symbol = '<path d="'.MARKS[$shape][1].'"/><text x="20" y="'.$y.'" font-size="16" text-anchor="middle">'.(1 + $offset % 9).'</text>';
+    }
     return '<svg class="mark" viewBox="0 0 40 40" role="img" aria-label="'.h($label).'"><title>'.h($label).'</title>'.$symbol.'</svg>';
 }
 
@@ -183,6 +212,7 @@ function groupPackets(array $packets, array $matches): array
             'packets' => [],
             'status' => 'monitor',
             'active' => false,
+            'past' => false,
             'match' => null,
         ];
         $groups[$productId]['packets'][] = $packet;
@@ -192,10 +222,14 @@ function groupPackets(array $packets, array $matches): array
                 $groups[$productId]['status'] = 'missing';
             }
         }
+        if ($packet['state'] !== 'Current') {
+            $groups[$productId]['past'] = true;
+        }
         if (isset($matches[$packet['id']])) {
             $candidate = $matches[$packet['id']];
             $existing = $groups[$productId]['match'];
-            if (!$existing || matchPriority($candidate) > matchPriority($existing)) {
+            if (!$existing || matchPriority($candidate) > matchPriority($existing)
+                || (matchPriority($candidate) === matchPriority($existing) && $candidate['id'] > $existing['id'])) {
                 $groups[$productId]['match'] = $candidate;
                 $groups[$productId]['status'] = status($packet, $candidate);
             }
@@ -228,18 +262,6 @@ function alertMessage(array $alert): string
         default => 'Check the printed batch with your pharmacist.',
     };
     return 'Dosemark demo. '.eventLabel($alert).'. Envelope mark: '.markName($alert['mark']).'. '.$instruction.' Ref '.$alert['reference'].'.';
-}
-
-function matchPriority(array $event): int
-{
-    $isExact = $event['kind'] === 'Exact';
-    $isCurrent = $event['packet_state'] === 'Current';
-    return match (true) {
-        $isExact && $isCurrent => 3,
-        $isExact => 2,
-        $isCurrent => 1,
-        default => 0,
-    };
 }
 
 /** Always keep affected packets visible on a card, even after newer purchases. */

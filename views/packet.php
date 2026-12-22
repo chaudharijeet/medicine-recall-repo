@@ -37,7 +37,7 @@
         <form method="post" class="stack separated">
             <?=fields('batch', ['id' => $id, 'back' => 'page=packet&id='.$id])?>
             <label>Printed batch number<input name="batch" maxlength="32" required placeholder="Type exactly as printed" autocomplete="off"></label>
-            <small>Double-check first — once saved, the batch number cannot be edited.</small>
+            <small>Double-check the printed batch before saving.</small>
             <button class="btn primary">Save and check batch</button>
         </form>
         <?php endif ?>
@@ -47,6 +47,28 @@
             <small>Even finished, returned, or thrown-away packs stay in your history so you hear about late recalls.</small>
             <button class="btn" data-state-save>Update status</button>
         </form>
+        <?php if ($packet['batch'] !== null): ?>
+        <details class="correction separated">
+            <summary class="btn">Correct a saved batch</summary>
+            <p>Check the original print. Changing this batch can change which notices match. Earlier entries remain in the history.</p>
+            <form method="post" class="stack">
+                <?=fields('correct_batch', ['id' => $id, 'previous' => $packet['batch'], 'back' => 'page=packet&id='.$id])?>
+                <label>Correct batch number<input name="batch" maxlength="32" autocomplete="off" required></label>
+                <label>Reason for correction<input name="reason" maxlength="160" required></label>
+                <label class="tick"><input type="checkbox" name="confirm" required>I verified the new batch on this packet.</label>
+                <button class="btn primary">Correct batch and recheck notices</button>
+            </form>
+        </details>
+        <?php endif ?>
+        <?php $history = rows('SELECT * FROM batch_changes WHERE workspace_id=? AND purchase_id=? ORDER BY id DESC', [$workspaceId,$id]); ?>
+        <?php if ($history): ?>
+        <section class="separated"><h2>Batch corrections</h2>
+            <?php foreach ($history as $change): ?>
+                <p><b><?=h($change['previous_batch'])?> → <?=h($change['corrected_batch'])?></b><br>
+                <?=eventTime($change['changed_at'])?> · <?=h($change['reason'])?></p>
+            <?php endforeach ?>
+        </section>
+        <?php endif ?>
     </section>
     <aside class="panel aside centered">
         <h2>Your envelope symbol</h2>

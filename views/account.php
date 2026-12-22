@@ -8,7 +8,8 @@
         <form method="post" class="stack separated">
             <?=fields('signup', ['back' => 'page=account'])?>
             <label>Username<input name="username" type="text" autocomplete="username" placeholder="e.g. demo_student" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_\-]{3,30}"></label>
-            <label>Practice password<input name="password" autocomplete="new-password" type="password" minlength="12" maxlength="72" required placeholder="At least 12 characters"></label>
+            <label>Practice password<input name="password" autocomplete="new-password" type="password" maxlength="72" required></label>
+            <small>Use 12–72 UTF-8 bytes. Most English letters take one byte. Other characters may take more.</small>
             <small>There is no “forgot password” reset here, so write it down — never reuse a real password.</small>
             <button class="btn primary">Save demo account</button>
         </form>

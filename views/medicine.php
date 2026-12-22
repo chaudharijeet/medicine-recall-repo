@@ -1,4 +1,4 @@
-<?php $medicine = $focus['product']; $match = $focus['match']; ?>
+<?php $medicine = $focus['product']; $match = $active[0] ?? null; ?>
 <a class="back" href="/"><?=icon('arrow-left')?>My medicines</a>
 <div class="page-title">
     <div class="product-title"><?=art($medicine)?><div><h1><?=h($medicine['name'])?></h1><p><?=h($medicine['form'].' · '.$medicine['maker'])?></p></div></div>
@@ -27,6 +27,7 @@
             </a>
         <?php endforeach ?>
         </div>
+        <?php historyLinks($window, 'page=medicine&id='.$id); ?>
     </section>
     <aside class="panel aside">
         <div class="mark-line"><?php foreach (array_slice($focus['packets'], 0, 3) as $packet): ?><span class="symbol"><?=mark($packet['mark'])?></span><?php endforeach ?></div>

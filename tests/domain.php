@@ -139,6 +139,53 @@ try {
     check((int)$clamped['a']===30 && (int)$clamped['d']===160,'Clamp audit actor and description lengths safely');
     $nested=atomic(fn()=>atomic(fn()=>42));
     check($nested===42,'Nested atomic() reuses outer transaction cleanly');
+    check(newProduct($w, '  Testmed  50MG', 'A Labs', 'Tablets') === $a, 'Strength spacing converges when saving a medicine');
+    check(newProduct($w, 'Testmed 50mg', 'A Labs', 'Capsules') !== $a, 'Keep dosage forms distinct');
+    check(newProduct($w, 'Testmed 50mcg', 'A Labs', 'Tablets') !== $a, 'Keep micrograms distinct from milligrams');
+    check(catalogueName('Trial 0.25mcg/5ml') === 'Trial 0.25 mcg/5 ml'
+        && catalogueName('Trial 2 %') === 'Trial 2%' && catalogueName('Trial-50mgPlus') === 'Trial-50mgPlus',
+        'Only canonicalise complete strength units');
+    rejects(fn()=>checkout($w,STORES[0],$a,'OK12',3,'A03',$renewed), 'A replay cannot reissue a now-recalled sale');
+
+    $fix = $save($a,'OK12',NUMBERED_MARK_BASE);
+    $first = alerts($w)[0];
+    check($first['kind'] === 'Exact' && $first['batch_at_event'] === 'OK12', 'Save batch text with each alert');
+    rejects(fn()=>correctBatch($other,$fix,'OK12','OTHER','Wrong workspace'), 'A different workspace cannot change a batch');
+    rejects(fn()=>correctBatch($w,$fix,'OK12','OTHER',' '), 'A correction needs a reason');
+    atomic(fn()=>correctBatch($w,$fix,'OK12','0K12','Read the zero on the strip'));
+    rejects(fn()=>correctBatch($w,$fix,'OK12','WRONG','Stale form'), 'Reject stale correction forms');
+    check(!activeAlerts($w,null,[$fix]) && alerts($w)[0]['kind']==='Different', 'Recheck and remove an incorrect match');
+    atomic(fn()=>correctBatch($w,$fix,'0K12','OK12','Pharmacist confirmed letter O'));
+    reconcile($w,$a,$fix);
+    $events = array_values(array_filter(alerts($w), static fn($event)=>$event['purchase_id']===$fix));
+    check(array_column($events,'kind')===['Exact','Different','Exact']
+        && array_column($events,'batch_at_event')===['OK12','0K12','OK12']
+        && $events[2]['latest_id']===$events[0]['id'], 'Restoring a match retains accurate event history and suppresses duplicate alerts');
+    check(count(rows('SELECT id FROM batch_changes WHERE workspace_id=? AND purchase_id=?',[$w,$fix]))===2, 'Audit only successful corrections');
+    markInboxRead($w,1,$first['id']);
+    check(!alerts($w)[0]['read_at'] && count(activeAlerts($w,null,[$fix]))===1, 'Stale read-all leaves newer alerts unread and active');
+    $past = $save($a,'OK12',NUMBERED_MARK_BASE+1);
+    run("UPDATE purchases SET state='Finished' WHERE id=? AND workspace_id=?",[$past,$w]);
+    check(activeAlerts($w)[0]['purchase_id']===$fix, 'A newer past match does not hide a current exact match');
+    check(markName(17)==='M1' && markName(NUMBERED_MARK_BASE)==='Circle 1'
+        && markName(NUMBERED_MARK_BASE+35)==='Diamond 9', 'Preserve the original marks and add numbered shapes');
+    rejects(fn()=>$save($a,'X',NUMBERED_MARK_BASE+36), 'Reject unrenderable marks');
+    for ($i=0;$i<28;$i++) $save($a,'OK12',100+$i);
+    [$top,$meta]=purchaseHistory($w,1,$a);
+    [$older,$second]=purchaseHistory($w,2,$a);
+    check(count($top)===HISTORY_SIZE && $meta['pages']===2 && count($older)===$second['total']-HISTORY_SIZE
+        && !array_intersect(array_column($top,'id'),array_column($older,'id')), 'Paginate purchase history deterministically');
+    [$found] = purchaseHistory($w,1,null,'past','Circle 2',matchingMarks('Circle 2'));
+    check(array_column($found,'id')===[$past], 'Search old marks across pages and filter by state');
+    [$found] = purchaseHistory($w,1,$a,'all','Testmed 50mg');
+    check(count($found)===HISTORY_SIZE, 'Search across strength spacing variants');
+    [$found] = purchaseHistory($w,1,null,'all','%');
+    check(!$found, 'Treat percent as literal search text');
+    $topAlerts=alerts($w,0);
+    markInboxRead($w,$topAlerts[HISTORY_SIZE-1]['id'],$topAlerts[0]['id']);
+    check(count($topAlerts)===HISTORY_SIZE && !alerts($w,HISTORY_SIZE)[0]['read_at']
+        && !array_filter(alerts($w,0),static fn($event)=>!$event['read_at']), 'Mark only the rendered inbox page as read');
+    check(activeAlerts($w)===currentMatches(alerts($w)), 'Fast live lookup agrees with full history after repeated transitions');
     echo "All $checks checks passed.\n";
 } finally {
     run('DELETE FROM workspaces WHERE id IN (?,?)',[$w,$other]);

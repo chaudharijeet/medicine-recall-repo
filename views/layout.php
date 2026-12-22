@@ -56,7 +56,7 @@
 </header>
 <main id="main" class="wrap">
     <?php if ($customer): ?>
-        <div role="status" id="updates" class="callout" hidden data-alert="<?=$events[0]['id'] ?? 0?>" data-purchase="<?=$latestPurchaseId?>">
+        <div role="status" id="updates" class="callout" hidden data-alert="<?=$latestAlertId?>" data-purchase="<?=$latestPurchaseId?>">
             <?=icon('bell-ring', 20)?><a href="/"></a><?=icon('arrow-right', 17)?>
         </div>
     <?php endif ?>

@@ -82,7 +82,7 @@ function actionsFor(string $role): array
 {
     $common = ['role', 'logout'];
     $specific = match ($role) {
-        'customer' => ['add', 'state', 'batch', 'read', 'read_all', 'settings', 'signup', 'login', 'lookup', 'claim', 'connect', 'disconnect'],
+        'customer' => ['add', 'state', 'batch', 'correct_batch', 'read', 'read_all', 'filter_history', 'settings', 'signup', 'login', 'lookup', 'claim', 'connect', 'disconnect'],
         'cedar', 'river' => ['sale'],
         'editor' => ['draft'],
         'reviewer' => ['publish', 'withdraw'],
@@ -133,7 +133,7 @@ function loginOrSave(int $workspaceId, string $action): never
     );
     validate(
         is_string($password) && strlen($password) >= 12 && strlen($password) <= 72 && !str_contains($password, "\0"),
-        'Please choose a password between 12 and 72 characters.'
+        'Use 12 to 72 UTF-8 bytes for the password. Some characters use several bytes.'
     );
 
     // Keep signup and login buckets separate so failed signups never lock out an existing account.
@@ -204,6 +204,14 @@ function handlePost(int $workspaceId, string $role): never
         loginOrSave($workspaceId, $action);
     }
 
+    if ($action === 'filter_history') {
+        // Keep the search term out of request URLs, referrers, and access logs.
+        $scope = input('scope', 10);
+        validate(in_array($scope, ['all', 'current', 'past'], true), 'Please choose a purchase filter.');
+        $_SESSION['history'] = [$scope, input('term', 80, false)];
+        go('page=purchases&filtered=1');
+    }
+
     if ($action === 'lookup') {
         // Keep receipt codes inside POST and server session state, never inside URLs.
         unset($_SESSION['pending_receipt']);
@@ -267,7 +275,7 @@ function change(int $workspaceId, string $role, string $action): array
             if ($isExisting && input('product') === 'new') {
                 $requestedProduct = one(
                     'SELECT id FROM products WHERE workspace_id=? AND name=? AND maker=? AND form=?',
-                    [$workspaceId, input('name', 58), input('maker', 48), input('form', 20)]
+                    [$workspaceId, catalogueName(input('name', 58)), input('maker', 48), input('form', 20)]
                 );
                 validate($requestedProduct !== null && (int)$requestedProduct['id'] === (int)$isExisting['product_id'], 'That form was already submitted for a different packet. Please close and try again.');
             }
@@ -295,6 +303,12 @@ function change(int $workspaceId, string $role, string $action): array
             audit($workspaceId, ROLES[$role], 'Added batch number for packet #'.$packetId.'.');
             return ["page=packet&id=$packetId", 'Batch saved and checked for recalls.'];
 
+        case 'correct_batch':
+            validate(isset($_POST['confirm']), 'Confirm the corrected batch against the printed packet.');
+            $packetId = idField();
+            correctBatch($workspaceId, $packetId, input('previous', 32), input('batch', 32), input('reason', 160));
+            return ["page=packet&id=$packetId", 'Correction recorded. Active notices have been checked again.'];
+
         case 'read':
             $alertId = idField();
             validate((bool)one('SELECT id FROM alerts WHERE workspace_id=? AND id=?', [$workspaceId, $alertId]), 'Could not find that alert.');
@@ -302,8 +316,8 @@ function change(int $workspaceId, string $role, string $action): array
             return ["page=alert&id=$alertId", 'Marked as read. The recall warning stays active until resolved.'];
 
         case 'read_all':
-            run('UPDATE alerts SET read_at=NOW() WHERE workspace_id=? AND read_at IS NULL', [$workspaceId]);
-            return ['page=alerts', 'All alerts marked as read.'];
+            markInboxRead($workspaceId, idField('from'), idField('through'));
+            return ['page=alerts&pg='.idField('pg'), 'Marked the alerts on this page as read.'];
 
         case 'settings':
             $selected = array_filter(CHANNELS, static fn(string $channel): bool => isset($_POST[$channel]));
@@ -326,8 +340,14 @@ function change(int $workspaceId, string $role, string $action): array
             $quantity = idField('qty');
             $invoice = input('invoice', 25);
             $customerCode = strtoupper(input('customer_code', 11, false));
+            $repeat = one('SELECT id FROM receipts WHERE workspace_id=? AND store=? AND invoice=?',
+                [$workspaceId, $store, $invoice]);
             [$receiptCode, $purchaseId] = checkout($workspaceId, $store, $productId, $batch, $quantity, $invoice, $customerCode);
             $_SESSION['issued_receipt'] = $receiptCode;
+            if ($repeat) {
+                unset($_SESSION['synced_purchase'], $_SESSION['issued_receipt']);
+                return ['', 'This invoice already exists. Check the issued receipts below. No new sale was recorded.'];
+            }
             if ($purchaseId) {
                 $_SESSION['synced_purchase'] = $purchaseId;
                 return ['', 'Purchase linked! Draw the symbol below on the outer envelope.'];
