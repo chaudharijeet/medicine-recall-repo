@@ -35,6 +35,11 @@ async function exercise(browser) {
     const audit = async screen => {
         await p.evaluate(axe.source);
         const violations=await p.evaluate(async()=>{
+            // Measure the rendered view after fonts and finite entrance transitions settle.
+            await document.fonts.ready;
+            await Promise.allSettled(document.getAnimations()
+                .filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime))
+                .map(a => a.finished));
             const result=await axe.run({runOnly:{
                 type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']
             }});

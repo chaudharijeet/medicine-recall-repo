@@ -79,7 +79,7 @@ main.wrap{padding:41px 0 0;min-height:calc(100vh - 182px)}
 .link{display:inline-flex;gap:7px;font-weight:650;font-size:14.5px;min-height:44px}
 .link:hover,.more:hover{text-decoration:underline;text-underline-offset:3px}
 .btn.full{width:100%}
-.hero{display:flex;align-items:center;position:relative;background:linear-gradient(104deg,#fff0ed 4%,#ffe4e1 56%,#ffd4ce 100%);border:1px solid #f7bdb5;border-radius:22px;overflow:hidden;min-height:217px;animation:fade-up .26s var(--ease-out)}
+.hero{display:flex;align-items:center;position:relative;background:linear-gradient(104deg,#fff0ed 4%,#ffe4e1 56%,#ffd4ce 100%);border:1px solid #f7bdb5;border-radius:22px;overflow:hidden;min-height:217px;animation:slide-up .26s var(--ease-out)}
 .hero-copy{z-index:1;position:relative;padding:26px 0 26px 32px;width:56%}
 .eyebrow{gap:7px;font-size:12.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--red)}
 .eyebrow .icon{stroke-width:2.3}
@@ -199,7 +199,7 @@ input[type=checkbox]{width:21px;height:21px;accent-color:var(--purple);flex:none
 .choices .mark{width:29px;height:29px}
 .choices input:checked+span{border-color:var(--purple);box-shadow:0 0 0 2px var(--purple);background:var(--mist);color:var(--deep)}
 .choices input:focus-visible+span{outline:3px solid var(--purple);outline-offset:3px}
-.flash,.callout{padding:17px 20px;border-radius:14px;gap:13px;margin-bottom:22px;background:#edebff;color:var(--deep);line-height:1.55;overflow-wrap:anywhere;animation:fade-up .2s var(--ease-out)}
+.flash,.callout{padding:17px 20px;border-radius:14px;gap:13px;margin-bottom:22px;background:#edebff;color:var(--deep);line-height:1.55;overflow-wrap:anywhere;animation:slide-up .2s var(--ease-out)}
 .flash{min-height:56px;padding:8px 8px 8px 18px}
 .flash.ok{background:#e2f6ec;color:#0e573e}
 .error,.danger{background:#ffe9e6;color:#9b2423}
@@ -264,7 +264,7 @@ input[type=checkbox]{width:21px;height:21px;accent-color:var(--purple);flex:none
 .separated{border-top:1px solid var(--line);padding-top:18px;margin-top:20px}
 .facts+.separated{border:none;padding-top:0}
 #compare{background:white;padding:17px;gap:10px;text-align:left;border:1px solid var(--line);border-radius:16px;margin:12px 0 16px}
-output:not(:empty){color:var(--deep);font-weight:600;font-size:14.5px;display:block;padding:10px 12px;border-radius:10px;background:#f3f1ff;animation:fade-up .18s var(--ease-out)}
+output:not(:empty){color:var(--deep);font-weight:600;font-size:14.5px;display:block;padding:10px 12px;border-radius:10px;background:#f3f1ff;animation:slide-up .18s var(--ease-out)}
 output.danger{background:#ffe9e6;color:#9b2423}
 output.caution{background:#ffefd7;color:#754505}
 output:empty{display:none}
@@ -297,7 +297,7 @@ html[data-text-size="large"] .cards{grid-template-columns:repeat(2,minmax(0,1fr)
 @media(max-width:520px){html[data-text-size="large"] .pair{grid-template-columns:minmax(0,1fr)}}
 
 @keyframes fade-in{from{opacity:0}to{opacity:1}}
-@keyframes fade-up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slide-up{from{transform:translateY(6px)}to{transform:translateY(0)}}
 @keyframes dialog-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes pop-in{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 
