@@ -181,7 +181,11 @@ function handlePost(int $workspaceId, string $role): never
     if ($action === 'role') {
         $nextRole = input('role', 15);
         validate(isset(ROLES[$nextRole]), 'Please pick a role from the list.');
-        unset($_SESSION['pending_receipt'], $_SESSION['issued_receipt'], $_SESSION['synced_purchase']);
+        unset($_SESSION['pending_receipt'], $_SESSION['issued_receipt']);
+        // Only the direct pharmacy-to-customer handoff carries a one-time confirmation.
+        if ($nextRole !== 'customer' || !in_array(ROLES[$role], STORES, true)) {
+            unset($_SESSION['synced_purchase']);
+        }
         $_SESSION['role'] = $nextRole;
         // Rotating the CSRF token forces stale polling tabs to show a refresh notice.
         $_SESSION['csrf'] = bin2hex(random_bytes(32));

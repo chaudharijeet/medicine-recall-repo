@@ -35,6 +35,11 @@ async function exercise(browser) {
     const audit = async screen => {
         await p.evaluate(axe.source);
         const violations=await p.evaluate(async()=>{
+            // Measure the rendered view after fonts and finite entrance transitions settle.
+            await document.fonts.ready;
+            await Promise.allSettled(document.getAnimations()
+                .filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime))
+                .map(a => a.finished));
             const result=await axe.run({runOnly:{
                 type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']
             }});
@@ -233,12 +238,16 @@ async function exercise(browser) {
     const mark=await text('.checkout-mark h3');
     await check(320);
     await switchTo('customer');
-    await click('.callout.info');
+    const confirmation = p.getByRole('link', {name: /View confirmation/});
+    assert.match(await confirmation.innerText(), /AUTO-033/);
+    await confirmation.click();
     assert.match(await text('main'),/Purchase confirmation/);
     assert.equal(await text('.centered h3'),mark);
     assert.equal(await l('details.channel').count(),3);
     await click('details.channel summary');
     assert((await text('details.channel p')).includes(mark));
+    await p.goto(url);
+    assert.equal(await confirmation.count(), 0, 'Show the purchase confirmation only once');
     await p.goto(url+'?page=account');
     await submit('#pharmacies .link');
     assert.equal(await l('#pharmacies [data-copy]').count(),0);
@@ -352,7 +361,20 @@ async function exercise(browser) {
     assert.equal(missingResp.headers()['set-cookie'], undefined);
     const anonUpdates = await missingRoute.evaluate(async () => (await fetch('/updates.php')).json());
     assert.deepEqual(anonUpdates, { changedSession: true });
+    // Seed storage on a same-origin page with no application scripts or worker.
+    await missingRoute.goto(new URL('/health.php', url).href);
+    await missingRoute.evaluate(async () => {
+        if (await navigator.serviceWorker.getRegistration()) throw Error('Expected a fresh context');
+        await caches.open('dosemark-shell-v1');
+        await caches.open('another-app');
+    });
     await missingRoute.goto(url);
+    // clients.claim() runs after cleanup. Wait for control rather than registration alone.
+    await missingRoute.waitForFunction(() => !!navigator.serviceWorker.controller, null, {timeout: 10000});
+    const cacheNames = await missingRoute.evaluate(() => caches.keys());
+    assert(cacheNames.includes('another-app'), JSON.stringify(cacheNames));
+    assert(!cacheNames.includes('dosemark-shell-v1'), JSON.stringify(cacheNames));
+    assert(cacheNames.some(key => key.startsWith('dosemark-shell-')));
     await missingRoute.click('.profile');
     assert.match(await missingRoute.locator('.menu-title').innerText(), /Guest/);
     await missingRoute.close();

@@ -36,7 +36,7 @@ Household medicine packets frequently share the same brand name, strength, dosag
 | **PWA** | Progressive Web App supporting home-screen installation via `manifest.webmanifest` and shell caching via `sw.js`. |
 | **CSRF** | Cross-Site Request Forgery mitigated using per-session 256-bit tokens verified with `hash_equals()`. |
 | **RBAC** | Role-Based Access Control enforced server-side via `actionsFor($role)`. |
-| **WCAG 2.1 AA** | Web Content Accessibility Guidelines version 2.1 Level AA compliance verified via `axe-core`. |
+| **WCAG 2.1 AA** | Web Content Accessibility Guidelines version 2.1 Level AA is the target. Automated checks cover only part of the standard and require manual follow-up. |
 
 ### 1.4 References
 - [README.md](../README.md) — Setup, daily commands, testing instructions, and project boundaries.
@@ -141,7 +141,7 @@ flowchart LR
 
 ### 3.7 Phone PWA & Senior-Friendly UX
 - **FR-28 (Installable Phone PWA):** The application shall expose `/manifest.webmanifest` (`application/manifest+json`, `orientation: "any"`), PNG icons (`192×192`, `512×512`, maskable `512×512`, `180×180` Apple touch icon), shortcuts (`My medicines`, `Purchases`, `Alerts`), and `beforeinstallprompt` install buttons hidden until supported, plus iPhone Safari instructions.
-- **FR-29 (Safe Service Worker & Offline Fallback):** `/sw.js` (`Service-Worker-Allowed: /`) shall precache only small static shell assets (excluding `/assets/reader/` multi-MB OCR files), use stale-while-revalidate for mutable CSS/JS/manifest files, pass `/updates.php`, `/health.php`, and non-`GET` requests untouched, never cache dynamic PHP HTML, and serve `/offline.html` strictly on navigation network failure.
+- **FR-29 (Safe Service Worker & Offline Fallback):** `/sw.js` (`Service-Worker-Allowed: /`) shall delete only obsolete Dosemark shell caches during activation, precache only small static shell assets (excluding `/assets/reader/` multi-MB OCR files), use stale-while-revalidate for mutable CSS/JS/manifest files, pass `/updates.php`, `/health.php`, and non-`GET` requests untouched, never cache dynamic PHP HTML, and serve `/offline.html` strictly on navigation network failure.
 - **FR-30 (Easy Reading Mode & Copy Preservation):** Users shall be able to toggle **Larger text** mode (`18 px` body with explicit overrides across nav, cards, forms, dialogs, hero, and mobile pairs; `>= 50 px` controls; relaxed tracking) persisted in `localStorage` (`dosemark-text-size`), with `aria-live="polite"` announcements and clipboard copy buttons that preserve their SVG icon.
 
 ---
@@ -190,7 +190,7 @@ Every HTML response from `index.php` emits (and `/offline.html` emits the static
 | **NFR-07** | Multi-Tenancy | Every child table enforces composite foreign keys `(workspace_id, <fk_id>)` inside InnoDB. |
 | **NFR-08** | Concurrency & Atomicity | Mutations lock `workspaces.id FOR UPDATE` inside nest-safe `atomic()`. Migrations serialize via `GET_LOCK('dosemark_migrate', 30)`. |
 | **NFR-09** | Performance | `PHP_CLI_SERVER_WORKERS=4`; `session_write_close()` before polling SQL; secondary indexes on `alerts(workspace_id, purchase_id, notice_id, id)`, `alerts(workspace_id, id)`, `login_attempts(started)`, and `workspaces(username, touched_at)`; `O(1)` ID-set stale checks in `alerts.php`. |
-| **NFR-10** | Accessibility | Zero WCAG 2.1 Level A/AA violations verified by `axe-core` across all key views, including Easy Reading mode; text contrast `>= 4.5:1`, interactive border contrast `>= 3:1` (SC 1.4.11), and unrestricted orientation (SC 1.3.4). |
+| **NFR-10** | Accessibility | Run `axe-core` on key views including Easy Reading mode and manually check keyboard and screen reader use. Target text contrast `>= 4.5:1`, interactive border contrast `>= 3:1` (SC 1.4.11), and unrestricted orientation (SC 1.3.4). |
 | **NFR-11** | Privacy | Zero external network requests; OCR images never uploaded; receipt/customer codes omitted from URLs; opaque server error logging. |
 | **NFR-12** | Readability & Plain Language | Clear variable naming and plain-English UI strings avoiding developer jargon (e.g., `"12–72 characters"` for bcrypt-bounded passwords). |
 | **NFR-13** | Reliability | PDO `ATTR_TIMEOUT=5`; healthcheck verifies JSON `{"ready":true}` with 3 s timeout; SQL migration splitter handles single/double quotes, backticks, `#`/`--`/`/* */` comments, and safe `RELEASE_LOCK`. |
