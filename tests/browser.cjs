@@ -361,18 +361,20 @@ async function exercise(browser) {
     assert.equal(missingResp.headers()['set-cookie'], undefined);
     const anonUpdates = await missingRoute.evaluate(async () => (await fetch('/updates.php')).json());
     assert.deepEqual(anonUpdates, { changedSession: true });
-    await missingRoute.goto(new URL('/offline.html', url).href);
+    // Seed storage on a same-origin page with no application scripts or worker.
+    await missingRoute.goto(new URL('/health.php', url).href);
     await missingRoute.evaluate(async () => {
+        if (await navigator.serviceWorker.getRegistration()) throw Error('Expected a fresh context');
         await caches.open('dosemark-shell-v1');
         await caches.open('another-app');
     });
     await missingRoute.goto(url);
-    await missingRoute.waitForFunction(async () =>
-        (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated'
-    );
+    // clients.claim() runs after cleanup. Wait for control rather than registration alone.
+    await missingRoute.waitForFunction(() => !!navigator.serviceWorker.controller, null, {timeout: 10000});
     const cacheNames = await missingRoute.evaluate(() => caches.keys());
-    assert(cacheNames.includes('another-app'));
-    assert(!cacheNames.includes('dosemark-shell-v1'));
+    assert(cacheNames.includes('another-app'), JSON.stringify(cacheNames));
+    assert(!cacheNames.includes('dosemark-shell-v1'), JSON.stringify(cacheNames));
+    assert(cacheNames.some(key => key.startsWith('dosemark-shell-')));
     await missingRoute.click('.profile');
     assert.match(await missingRoute.locator('.menu-title').innerText(), /Guest/);
     await missingRoute.close();
