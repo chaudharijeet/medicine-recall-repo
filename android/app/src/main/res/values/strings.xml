@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Dosemark</string>
+    <string name="shortcut_medicines_short">Medicines</string>
+    <string name="shortcut_medicines_long">My medicines</string>
+    <string name="shortcut_purchases_short">Purchases</string>
+    <string name="shortcut_purchases_long">Browse purchases</string>
+    <string name="shortcut_alerts_short">Alerts</string>
+    <string name="shortcut_alerts_long">Recall alerts</string>
+    <string name="server_settings_title">Dosemark Server</string>
+    <string name="server_settings_desc">Choose which Dosemark instance to open. Use Live Demo anywhere, Emulator Local for Docker on this PC, or your PC\'s Wi-Fi IP for a real phone.</string>
+    <string name="preset_live_demo">Live Demo (GitHub Pages)</string>
+    <string name="preset_emulator_local">Emulator Local (10.0.2.2:3000)</string>
+    <string name="server_url_hint">http://192.168.1.10:3000/</string>
+    <string name="error_title">Could not connect to Dosemark</string>
+    <string name="error_retry">Retry</string>
+    <string name="error_use_live">Open Live Demo</string>
+    <string name="error_settings">Server Settings</string>
+    <string name="cd_server_settings">Server settings</string>
+</resources>

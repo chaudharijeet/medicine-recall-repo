@@ -1,0 +1,8 @@
+<resources>
+    <color name="dosemark_primary">#6046E9</color>
+    <color name="dosemark_primary_dark">#4B34C7</color>
+    <color name="dosemark_bg">#F8F9FD</color>
+    <color name="dosemark_surface">#FFFFFF</color>
+    <color name="dosemark_text">#1B1D33</color>
+    <color name="dosemark_muted">#5E6282</color>
+</resources>

@@ -133,6 +133,16 @@ cd medicine-recall-repo
 ./bin/start
 ```
 
+On **Windows** (PowerShell):
+
+```powershell
+git clone https://github.com/chaudharijeet/medicine-recall-repo.git
+cd medicine-recall-repo
+.\bin\start.ps1
+```
+
+Or double-click `bin\start.cmd`. On PowerShell, if port 3000 is occupied, use `$env:PORT=3010; .\bin\start.ps1` and open [http://localhost:3010](http://localhost:3010).
+
 Open **[http://localhost:3000](http://localhost:3000)**. The first build downloads Docker images and requires internet access.
 
 Each guest visit starts with 11 packet records. To keep your practice list across browser restarts, open the avatar menu → **Account &amp; preferences** and save a made-up username with a practice-only password. Use a private window for a fresh guest workspace.

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="medicines"
+        android:shortcutLongLabel="@string/shortcut_medicines_long"
+        android:shortcutShortLabel="@string/shortcut_medicines_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="dosemark://open?page=home"
+            android:targetClass="com.dosemark.app.MainActivity"
+            android:targetPackage="com.dosemark.app" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="purchases"
+        android:shortcutLongLabel="@string/shortcut_purchases_long"
+        android:shortcutShortLabel="@string/shortcut_purchases_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="dosemark://open?page=purchases"
+            android:targetClass="com.dosemark.app.MainActivity"
+            android:targetPackage="com.dosemark.app" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="alerts"
+        android:shortcutLongLabel="@string/shortcut_alerts_long"
+        android:shortcutShortLabel="@string/shortcut_alerts_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="dosemark://open?page=alerts"
+            android:targetClass="com.dosemark.app.MainActivity"
+            android:targetPackage="com.dosemark.app" />
+    </shortcut>
+</shortcuts>

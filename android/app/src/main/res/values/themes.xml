@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.Dosemark" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/dosemark_primary</item>
+        <item name="colorPrimaryDark">@color/dosemark_primary_dark</item>
+        <item name="android:colorBackground">@color/dosemark_bg</item>
+        <item name="android:statusBarColor">@color/dosemark_primary</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
