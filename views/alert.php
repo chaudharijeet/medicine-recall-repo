@@ -1,10 +1,6 @@
 <?php
 $alert = $focus;
-$latest = array_find(
-    $events,
-    static fn(array $entry): bool => $entry['notice_id'] === $alert['notice_id'] && $entry['purchase_id'] === $alert['purchase_id']
-) ?? $alert;
-$stale = $latest['id'] !== $alert['id'];
+$stale = $alert['latest_id'] !== $alert['id'];
 $liveAlert = !$stale && in_array($alert['kind'], ['Exact', 'Possible'], true);
 ?>
 <a class="back" href="/?page=alerts"><?=icon('arrow-left')?>All alerts</a>
@@ -13,7 +9,7 @@ $liveAlert = !$stale && in_array($alert['kind'], ['Exact', 'Possible'], true);
     <?php if (!$alert['read_at']): ?><form method="post"><?=fields('read', ['id' => $id])?><button class="btn"><?=icon('check-check')?>Mark as read</button></form><?php endif ?>
 </div>
 <?php if ($stale): ?>
-    <a class="callout info" href="/?page=alert&amp;id=<?=$latest['id']?>">A newer update replaces this message. <strong>See update <?=icon('arrow-right')?></strong></a>
+    <a class="callout info" href="/?page=alert&amp;id=<?=$alert['latest_id']?>">A newer update replaces this message. <strong>See update <?=icon('arrow-right')?></strong></a>
 <?php else: ?>
     <div class="callout <?=$liveAlert ? ($alert['kind'] === 'Exact' ? 'danger' : 'caution') : 'info'?>"><?=icon($liveAlert ? 'triangle-alert' : 'info', 23)?><p><?=alertCopy($alert)?></p></div>
 <?php endif ?>
@@ -23,8 +19,8 @@ $liveAlert = !$stale && in_array($alert['kind'], ['Exact', 'Possible'], true);
             <div class="product-title"><?=art($alert)?><div><h2><?=h($alert['name'])?></h2><p><?=h($alert['form'].' · '.$alert['maker'])?></p></div></div>
             <dl class="facts">
                 <dt>Affected batches</dt><dd><?=h($alert['target_batch'] === null ? 'All batches' : 'Batch '.$alert['target_batch'])?></dd>
-                <?php if ($alert['kind'] === 'Possible' && $alert['batch'] !== null): ?>
-                    <dt>Batch when alerted</dt><dd>Not recorded yet</dd>
+                <?php if ($alert['batch_at_event'] !== $alert['batch']): ?>
+                    <dt>Batch when alerted</dt><dd><?=h($alert['batch_at_event'] ?? 'Not available')?></dd>
                 <?php endif ?>
                 <dt>Your saved batch</dt><dd><?=h($alert['batch'] ?? 'Unknown')?></dd>
                 <dt>Purchase</dt><dd><?=niceDate($alert['bought_on'])?> · <?=h(quantity($alert))?></dd>

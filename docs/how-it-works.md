@@ -18,7 +18,7 @@ The same matching function runs in the other direction when the reviewer publish
 | Part | Purpose | Where to look |
 | --- | --- | --- |
 | PHP | Handles forms, validates input, decides matches and renders pages | [app/http.php](../app/http.php), [app/domain.php](../app/domain.php), [public/router.php](../public/router.php) |
-| MySQL | Persists records, enforces relationships and commits operations together | [Initial tables](../database/001_initial.sql), [pharmacy consent](../database/002_pharmacy_consent.sql), [hardening indexes](../database/003_hardening_indexes.sql) |
+| MySQL | Persists records, enforces relationships and commits operations together | [Initial tables](../database/001_initial.sql), [pharmacy consent](../database/002_pharmacy_consent.sql), [indexes](../database/003_hardening_indexes.sql), [recall history](../database/004_recall_history.sql) |
 | HTML and CSS | Provide page structure, forms, Easy Reading mode, gentle animations and marks | [views](../views), [style.css](../public/assets/style.css), [app/ui.php](../app/ui.php) |
 | JavaScript & PWA | Opens dialogs, filters cards, compares codes, polls updates, and registers the offline shell | [app.js](../public/assets/app.js), [sw.js](../public/sw.js), [manifest.webmanifest](../public/manifest.webmanifest), [offline.html](../public/offline.html) |
 | Local OCR | Optical character recognition reads candidate text from a cropped photo | [label.js](../public/assets/label.js) and the bundled English reader |
@@ -54,6 +54,8 @@ flowchart LR
     R --> S
     S --> P
     R -->|Customer claims receipt| P
+    P --> C[Batch corrections]
+    M --> V[Legacy name aliases]
     P --> A[Alert history]
     N --> A
 ```
@@ -64,16 +66,23 @@ The arrows show data flow. A disconnected pharmacy loses its active code. Alread
 
 | Situation | Result |
 | --- | --- |
+| Same name with `10mg` and `10 mg` | The server normalises spacing for known units when the product is saved. Maker, strength and form still have to match. |
 | Different product, strength, form or maker | A batch number alone cannot trigger a match across product records. |
 | Same product, exact batch | Recall match. Letter case, leading zeros and punctuation matter. |
 | Same product, specific notice, unknown purchase batch | Possible match. The customer can enter a readable batch later. |
 | Same product, explicitly all batches | Recall match even if the purchase lacks a batch. |
-| Specific batch differs | No match to that notice. A prior possible match generates a correction. |
+| Specific batch differs | No match to that notice. An earlier possible or exact match receives a correction. |
 | A reviewer withdraws a notice | Affected records get a withdrawal update. Other active notices still apply. |
 | The user marks a message read | Only its unread state changes. The warning still applies. |
 | A packet is finished, returned or disposed | Its history remains eligible for later notices. |
 
-The first 16 packet identifiers are pen drawings. Further identifiers use short codes like `M1` so a long history does not silently reuse a mark. The symbol is a memory aid within one workspace. It cannot authenticate a drug, recover a destroyed label or distinguish loose pills that someone has mixed.
+The first 16 packet identifiers are pen drawings. The next 36 combine a circle, square, triangle or diamond with a single digit. After those, the chooser offers short codes such as `M1`. An older installation keeps the original codes. The symbol is a memory aid within one workspace. It cannot authenticate a drug, recover a destroyed label or distinguish loose pills that someone has mixed.
+
+### What happens after a correction
+
+Suppose the customer typed `0K12` and the label reads `OK12`. The customer opens the packet, enters the printed batch and a reason, then confirms the check. PHP locks the workspace, checks the original value and writes both values to `batch_changes`. It rechecks the affected packet against notices. The transaction commits only when all steps succeed.
+
+[History queries](../app/history.php) select the newest event for each packet and notice. A correction can move a packet from **Recall match** to **Different batch** and back again. Each change remains in the inbox. Opening an older event shows the batch available at that time and a link to the newest update. The dashboard prioritises a current exact match over a later exact match for a finished packet.
 
 ## What the pipeline does
 

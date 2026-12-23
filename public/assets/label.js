@@ -1,4 +1,9 @@
 // Read one printed label or cropped invoice line. Never guess a fuzzy batch match.
+export function catalogueName(name) {
+    return name.trim().replace(/\s+/gu, ' ').replace(/(\d) *(mcg|mg|ml|iu|g|%)(?![\p{L}\p{N}])/giu,
+        (_, digit, unit) => digit + (unit === '%' ? '' : ' ') + unit.toLowerCase());
+}
+
 function words(value) {
     return ' ' + value.normalize('NFKC').toLowerCase()
         .replace(/(\d)\s*(mg|mcg|ml|g|iu)\b/g, '$1 $2')
@@ -49,7 +54,18 @@ export function readLabel(text, products) {
     }
     const start = labels[0];
     const raw = start && text.slice(start.index + start[0].length);
-    const batch = raw?.match(/^([A-Za-z0-9][A-Za-z0-9._/-]{0,31})(?=\s|$)/)?.[1] || '';
+    const line = raw?.split(/[\r\n]/, 1)[0] ?? '';
+    const token = line.split(/\s+/, 1)[0];
+    const suffix = line.slice(token.length).trim();
+    // Refuse ambiguous fields. Never strip terminal punctuation or silently
+    // choose just the first part of a spaced code.
+    const suspicious = /^(?:exp(?:iry)?|mfg|mfd|date|mrp|use|best|no|na|batch|lot)\b/i.test(token)
+        || !/^[A-Za-z0-9](?:[A-Za-z0-9._/-]{0,30}[A-Za-z0-9])?$/.test(token)
+        || (suffix && !/^(?:exp(?:iry)?|mfg|mfd|mrp|use by|best before)\b/i.test(suffix));
+    if (start && suspicious) {
+        return { problem: 'Unclear batch. Check the printed code, type it manually or choose batch unknown.' };
+    }
+    const batch = token;
     // Leave the choice open when the maker or dosage form cannot distinguish the options.
     const product = candidates.length === 1 ? candidates[0].value : '';
     if (!batch && !product) {

@@ -1,4 +1,4 @@
-import { readLabel } from './label.js';
+import { readLabel, catalogueName } from './label.js';
 
 const get = (selector, root = document) => root.querySelector(selector);
 const all = (selector, root = document) => Array.from(root.querySelectorAll(selector));
@@ -120,9 +120,12 @@ for (const section of all('[data-collection]')) {
     const refresh = () => {
         const active = get('[data-filter][aria-pressed=true]', section).dataset.filter;
         const term = search.value.trim().toLowerCase();
+        const standard = catalogueName(term);
         let matches = 0;
         for (const item of items) {
-            item.hidden = !item.dataset.groups.split(' ').includes(active) || !item.dataset.item.toLowerCase().includes(term);
+            const label = item.dataset.item.toLowerCase();
+            item.hidden = !item.dataset.groups.split(' ').includes(active)
+                || !(label.includes(term) || label.includes(standard));
             if (!item.hidden) matches++;
         }
         get('[data-empty]', section).hidden = matches > 0;
@@ -202,6 +205,16 @@ for (const check of all('[name=unknown], [name=all_batches]')) {
     update();
 }
 
+for (const field of all('input[type=password]')) {
+    const validateLength = () => {
+        const bytes = new TextEncoder().encode(field.value).length;
+        field.setCustomValidity(field.value && (bytes < 12 || bytes > 72)
+            ? 'Use 12–72 UTF-8 bytes. This entry uses ' + bytes + ' bytes.' : '');
+    };
+    field.addEventListener('input', validateLength);
+    field.addEventListener('change', validateLength);
+}
+
 // Highlight the packet status save button when the user picks a different option.
 const stateSelect = get('select[data-initial-state]');
 if (stateSelect) {
@@ -224,6 +237,9 @@ function resetEntry(scanned) {
     packet.reset();
     refreshFormKey();
     const f = packet.elements;
+    get('#scan-source').hidden = !scanned;
+    get('#scan-source').open = false;
+    get('#scan-source pre').textContent = '';
     f.scanned.disabled = f.verified.disabled = !scanned;
     get('#ocr-result').hidden = get('#ocr-confirm').hidden = !scanned;
     f.unknown.dispatchEvent(new Event('change'));
@@ -235,10 +251,20 @@ if (packet) {
         custom.hidden = custom.disabled = select.value !== 'new';
         if (custom.disabled) get('[name=qty]', packet).title = 'Number of units in this packet';
     };
+    const hint = get('#catalogue-hint');
+    const defaultHint = hint.textContent;
+    custom.addEventListener('input', () => {
+        const key = catalogueName(packet.elements.namedItem('name').value).toLowerCase();
+        const candidates = Array.from(select.options).filter(option =>
+            option.dataset.name && catalogueName(option.dataset.name).toLowerCase() === key);
+        hint.textContent = candidates.length ? 'Check these existing entries before saving: ' +
+            candidates.map(option => option.textContent).join(' / ') : defaultHint;
+    });
     select.addEventListener('change', update);
     for (const add of all('[data-add]')) {
         add.addEventListener('click', () => {
             resetEntry(false);
+            hint.textContent = defaultHint;
             if (add.dataset.add) select.value = add.dataset.add;
             update();
             openDialog('add');
@@ -293,6 +319,8 @@ if (get('#scan')) {
     }
     function openScan(forCompare) {
         useCompare = forCompare;
+        get('#raw-scan').hidden = true;
+        get('#raw-scan').textContent = '';
         if (forCompare) {
             compare.reset();
             const out = get('output', compare);
@@ -323,6 +351,8 @@ if (get('#scan')) {
         const f = packet.elements;
         const catalog = Array.from(f.product.options).filter(o => o.dataset.name)
             .map(o => ({ value: o.value, name: o.dataset.name, maker: o.dataset.maker }));
+        get('#raw-scan').textContent = text;
+        get('#raw-scan').hidden = false;
         const { batch, product, problem } = readLabel(text, catalog);
         if (problem) {
             status.textContent = problem;
@@ -346,6 +376,7 @@ if (get('#scan')) {
             return;
         }
         resetEntry(true);
+        get('#scan-source pre').textContent = text;
         f.product.value = product;
         f.product.dispatchEvent(new Event('change'));
         f.batch.value = batch;

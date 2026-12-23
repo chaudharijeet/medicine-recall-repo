@@ -1,6 +1,5 @@
 <?php
 $live = array_filter($groups, static fn(array $group): bool => $group['active']);
-// Past-only medicines stay accessible under the Past and Needs attention filters.
 $attention = array_filter($groups, static fn(array $group): bool => $group['status'] !== 'monitor');
 $currentCount = count(array_filter($packets, static fn(array $packet): bool => $packet['state'] === 'Current'));
 $lead = $active[0] ?? null;
@@ -28,6 +27,7 @@ if ($syncedId && ($sync = findById($packets, (int)$syncedId))): ?>
             <div class="eyebrow"><?=icon($exact ? 'triangle-alert' : 'circle-alert', 17)?><?=$exact ? 'Recall alert' : 'Check your batch'?><?=$lead['packet_state'] === 'Current' ? '' : ' · Past purchase'?></div>
             <h2>Check your <?=h($lead['name'])?></h2>
             <p><?=$lead['batch'] !== null ? 'Batch <strong>'.h($lead['batch']).'</strong>' : 'Batch unknown'?><span>·</span> Bought <?=niceDate($lead['bought_on'])?><?=$lead['packet_state'] === 'Current' ? '' : ' · '.h($lead['packet_state'])?></p>
+            <div class="reading-mark"><span class="symbol"><?=mark($lead['mark'])?></span><?=h(markName($lead['mark']))?></div>
             <a class="btn dark" href="/?page=alert&amp;id=<?=$lead['id']?>">Review alert <?=icon('arrow-right', 17)?></a>
             <?php if (count($active) > 1): ?><a class="more" href="/?page=alerts">+<?=count($active) - 1?> more</a><?php endif ?>
         </div>
@@ -55,7 +55,7 @@ if ($syncedId && ($sync = findById($packets, (int)$syncedId))): ?>
         <?php endforeach ?>
         </div>
         <div class="tools">
-            <label class="search"><?=icon('search', 18)?><input type="search" data-search aria-label="Search medicines or batches" placeholder="Search medicines..." maxlength="80"></label>
+            <label class="search"><?=icon('search', 18)?><input type="search" data-search aria-label="Search medicines, batches, shops or marks" placeholder="Search medicines..." maxlength="80"></label>
             <div class="mode" role="group" aria-label="View">
                 <button type="button" aria-label="Grid view" title="Grid view" data-mode="grid" aria-pressed="true"><?=icon('layout-grid', 18)?></button>
                 <button type="button" aria-label="List view" title="List view" data-mode="list" aria-pressed="false"><?=icon('list', 20)?></button>
@@ -63,7 +63,7 @@ if ($syncedId && ($sync = findById($packets, (int)$syncedId))): ?>
         </div>
     </div>
     <div class="cards">
-    <?php foreach ($groups as $group):
+    <?php foreach (dashboardCards($groups, $byPacket) as [$group, $tabs]):
         $medicine = $group['product'];
         $groupPackets = $group['packets'];
         $groupId = $medicine['product_id'];
@@ -77,8 +77,8 @@ if ($syncedId && ($sync = findById($packets, (int)$syncedId))): ?>
         if ($match && $match['packet_state'] !== 'Current') {
             $showStatus = 'past-'.$groupStatus;
         }
-        $keywords = implode(' ', [$medicine['name'], $medicine['form'], $medicine['maker'], ...array_column($groupPackets, 'batch'), ...array_column($groupPackets, 'pharmacy')]); ?>
-        <article class="card" data-item="<?=h($keywords)?>" data-groups="<?=$visible ? 'current' : 'past'?> <?=$groupStatus !== 'monitor' ? 'attention' : ''?>" <?=$visible ? '' : 'hidden'?>>
+        $keywords = implode(' ', [$medicine['name'], $medicine['form'], $medicine['maker'], ...array_column($showPackets, 'batch'), ...array_column($showPackets, 'pharmacy'), ...array_map('markName', array_column($showPackets, 'mark'))]); ?>
+        <article class="card" data-item="<?=h($keywords)?>" data-groups="<?=h($tabs)?>" <?=$visible ? '' : 'hidden'?>>
             <div class="card-name">
                 <?=art($medicine)?>
                 <div>

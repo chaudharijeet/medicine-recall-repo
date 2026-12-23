@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readLabel } from '../public/assets/label.js';
+import { readLabel, catalogueName } from '../public/assets/label.js';
 
 const sample = {value:'1', name:'Novacil 500 mg', maker:'Cresta Labs'};
 const catalog = [sample, {value:'2', name:'Velora 10 mg', maker:'Juniper Pharma'}];
@@ -42,4 +42,19 @@ test('normalises percent spacing for cream/solution strengths', () => {
     const cream = [{value:'7', name:'Silvare 1%', maker:'Valecrest'}];
     assert.deepEqual(readLabel('Silvare 1 %\nValecrest\nBatch: SV-812', cream),
         {batch:'SV-812', product:'7'});
+});
+
+test('do not treat dates, partial tokens or stray ink as complete codes', () => {
+    for (const code of ['EXP 02/29', 'MFG: 01/24', 'MFD 12/23', 'AB 123', 'AA/ 01', 'AB-', 'A.','00O:', 'AB,', 'AB@01']) {
+        assert.match(read('Novacil 500 mg Cresta Labs\nBatch: ' + code).problem, /Unclear/, code);
+    }
+    assert.deepEqual(read('Batch: 00O-A_b/01.0 EXP 12/30'), {batch:'00O-A_b/01.0', product:''});
+});
+
+test('catalogue suggestions handle units conservatively', () => {
+    assert.equal(catalogueName('  Velora   10MG '), 'Velora 10 mg');
+    assert.equal(catalogueName('Trial 0.25mcg/5ml'), 'Trial 0.25 mcg/5 ml');
+    assert.equal(catalogueName('Trial 2 %'), 'Trial 2%');
+    assert.equal(catalogueName('Trial-50mgPlus'), 'Trial-50mgPlus');
+    assert.notEqual(catalogueName('Velora 10 mg'), catalogueName('Velora 100mg'));
 });

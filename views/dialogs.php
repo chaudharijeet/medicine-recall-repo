@@ -4,6 +4,7 @@
     <div class="inline-actions"><button class="btn small" type="button" data-scan><?=icon('scan-text', 16)?>Scan photo</button><button class="btn small" type="button" data-open="receipt"><?=icon('receipt-text', 16)?>Use receipt code</button></div>
     <form method="post" class="stack" id="packet-form">
         <?=fields('add', ['key' => bin2hex(random_bytes(16))])?>
+        <details id="scan-source" hidden><summary>Check the text read from your photo</summary><pre class="scan-text"></pre></details>
         <div class="callout info compact" id="ocr-result" role="status" hidden></div>
         <input type="hidden" name="scanned" value="1" disabled>
         <label>Medicine
@@ -14,6 +15,7 @@
             </select>
         </label>
         <fieldset class="stack" id="custom" hidden disabled>
+            <p class="note" id="catalogue-hint" role="status">Check the list first. Spacing around a strength such as 500 mg is standardised.</p>
             <label>Name and strength<input type="text" name="name" maxlength="58" placeholder="e.g. Velora 10 mg" required></label>
             <div class="pair">
                 <label>Company / maker<input type="text" name="maker" maxlength="48" placeholder="Sample lab" required></label>
@@ -55,17 +57,19 @@
         <div class="scan-controls"><label class="btn primary"><?=icon('camera')?>Choose photo<input type="file" accept="image/png,image/jpeg,image/webp" id="photo" class="sr"></label>
         <button class="btn" type="button" id="try-scan">Try sample</button></div>
     </div>
+    <pre class="scan-text" id="raw-scan" hidden></pre>
     <p id="scan-status" role="status">Try the sample pack or a made-up test photo. Check every letter and digit before saving.</p>
     <button class="link" type="button" data-add>Enter details by hand <?=icon('arrow-right', 16)?></button>
 </dialog>
 <dialog id="finder" aria-labelledby="finder-title">
     <div class="modal-heading"><h2 id="finder-title">Find a packet by mark</h2><button type="button" data-close aria-label="Close"><?=icon('x')?></button></div>
     <p>Tap the symbol you drew on the envelope, then double-check the printed words on the packet.</p>
-    <?php if (!$packets): ?>
+    <?php if (!$finder): ?>
         <?php blank('package-search', 'No saved packets yet', 'Add a medicine first to give it an envelope symbol.'); ?>
     <?php else: ?>
+    <?php if ($largeHistory): ?><p>Showing the <?=HISTORY_SIZE?> most recent packets. Search Purchases by mark name for an older packet.</p><?php endif ?>
     <div class="finder-grid">
-        <?php foreach ($packets as $packet): ?>
+        <?php foreach ($finder as $packet): ?>
             <a href="/?page=packet&amp;id=<?=$packet['id']?>" aria-label="<?=h(markName($packet['mark']))?>" title="<?=h(markName($packet['mark']))?>">
                 <?=mark($packet['mark'])?><small><?=h(markName($packet['mark']))?></small>
             </a>
@@ -81,7 +85,8 @@
     <form method="post" class="stack">
         <?=fields('login', ['back' => 'page=account'])?>
         <label>Username<input type="text" name="username" autocomplete="username" minlength="3" maxlength="30" required></label>
-        <label>Practice password<input type="password" name="password" autocomplete="current-password" minlength="12" maxlength="72" required></label>
+        <label>Practice password<input type="password" name="password" autocomplete="current-password" maxlength="72" required></label>
+        <small>Use 12–72 UTF-8 bytes. Some characters use several bytes.</small>
         <button class="btn primary">Sign in</button>
     </form>
 </dialog>

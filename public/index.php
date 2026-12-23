@@ -37,6 +37,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'HEAD') {
     exit;
 }
 if (!isset($_SESSION['w']) && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    if (!in_array(queryParam('page'), ['', 'home', 'account', 'alerts', 'purchases', 'claim'], true)) {
+        http_response_code(404);
+        echo '<h1>Page unavailable</h1><a href="/">Start a new practice visit</a>';
+        exit;
+    }
     setWorkspace(newWorkspace());
 }
 $workspaceId = (int)($_SESSION['w'] ?? 0);
@@ -55,6 +60,9 @@ if (!$account) {
     session_unset();
     go();
 }
+if ($account['username'] === null) {
+    run('UPDATE workspaces SET touched_at=NOW() WHERE id=? AND touched_at < NOW() - INTERVAL 1 HOUR', [$workspaceId]);
+}
 $who = $account['username'] ?? 'Guest';
 $flash = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);
@@ -66,21 +74,53 @@ $unread = 0;
 $focus = null;
 $notices = [];
 $latestPurchaseId = 0;
-$activeById = [];
+$latestAlertId = 0;
 
 if ($customer) {
-    $packets = purchases($workspaceId);
-    $events = alerts($workspaceId);
-    $unread = count(array_filter($events, static fn(array $alert): bool => !$alert['read_at']));
-    $active = currentMatches($events);
-    $activeById = array_flip(array_column($active, 'id'));
-    $latestPurchaseId = $packets ? max(array_column($packets, 'id')) : 0;
-    $byPacket = [];
+    $summary = customerSummary($workspaceId);
+    $unread = (int)$summary['unread'];
+    $latestAlertId = (int)$summary['latestAlert'];
+    $latestPurchaseId = (int)$summary['latestPurchase'];
+    $marks = availableMarks($workspaceId);
+    $finder = rows('SELECT id, mark FROM purchases WHERE workspace_id=? ORDER BY bought_on DESC, id DESC LIMIT '.(HISTORY_SIZE + 1), [$workspaceId]);
+    $largeHistory = count($finder) > HISTORY_SIZE;
+    if ($largeHistory) array_pop($finder);
+    $requestedPage = (int)queryParam('pg');
+    $packets = $active = $byPacket = $groups = [];
+    switch ($page) {
+        case 'home':
+            $packets = purchases($workspaceId);
+            $active = activeAlerts($workspaceId);
+            break;
+        case 'purchases':
+            $filtered = queryParam('filtered') === '1' && isset($_SESSION['history']);
+            [$scope, $term] = $filtered ? $_SESSION['history'] : ['all', ''];
+            [$packets, $window] = purchaseHistory($workspaceId, $requestedPage, null, $scope, $term, matchingMarks($term));
+            $active = activeAlerts($workspaceId, null, array_column($packets, 'id'));
+            break;
+        case 'medicine':
+            // Keep links to old spelling variants useful after the catalogue migration.
+            $alias = one('SELECT canonical_id FROM catalogue_aliases WHERE workspace_id=? AND old_id=?', [$workspaceId, $id]);
+            if ($alias) $id = (int)$alias['canonical_id'];
+            [$packets, $window] = purchaseHistory($workspaceId, $requestedPage, $id);
+            $active = activeAlerts($workspaceId, $id);
+            break;
+        case 'packet':
+            $packets = rows(PACKET_COLUMNS.PACKET_JOIN.' AND p.id=?', [$workspaceId, $id]);
+            $active = activeAlerts($workspaceId, null, [$id]);
+            break;
+        case 'alerts':
+            $counts = one("SELECT COUNT(*) AS total, COUNT(CASE WHEN 1=1".LIVE_EVENT." THEN 1 END) AS live
+                FROM alerts a WHERE a.workspace_id=?", [$workspaceId]);
+            $activeCount = (int)$counts['live'];
+            $window = historyWindow((int)$counts['total'], $requestedPage);
+            $events = alerts($workspaceId, $window['offset']);
+            break;
+    }
     foreach ($active as $alert) {
         $byPacket[$alert['purchase_id']] ??= $alert;
     }
-    $groups = groupPackets($packets, $byPacket);
-    $marks = availableMarks($workspaceId);
+    if ($page === 'home' || $page === 'medicine') $groups = groupPackets($packets, $byPacket);
     $views = [
         'home' => 'My medicines',
         'purchases' => 'Purchases',
@@ -94,7 +134,7 @@ if ($customer) {
     $focus = match ($page) {
         'medicine' => $groups[$id] ?? null,
         'packet' => findById($packets, $id),
-        'alert' => findById($events, $id),
+        'alert' => one(EVENT_QUERY.' AND a.id=?', [$workspaceId, $id]),
         default => null,
     };
     if ($page === 'claim') {

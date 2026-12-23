@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__.'/database.php';
+require_once __DIR__.'/history.php';
 
 const FORMS = [
     'Capsules' => 'capsules',
@@ -47,20 +47,31 @@ function cleanBatch(string $batch): string
     return $batch;
 }
 
+// Only normalise spacing on a numeric strength and recognised unit. Keep
+// manufacturer, dosage form, brand punctuation and the batch independent.
+function catalogueName(string $name): string
+{
+    $name = preg_replace('/[\p{Z}\s]+/u', ' ', trim($name));
+    return preg_replace_callback('/(\d) *(mcg|mg|ml|iu|g|%)(?![\p{L}\p{N}])/iu',
+        static fn(array $m): string => $m[1].($m[2] === '%' ? '' : ' ').strtolower($m[2]), trim($name));
+}
+
 function products(int $workspaceId): array
 {
-    return rows('SELECT * FROM products WHERE workspace_id=? ORDER BY name', [$workspaceId]);
+    return rows('SELECT p.* FROM products p LEFT JOIN catalogue_aliases a ON a.old_id=p.id WHERE p.workspace_id=? AND a.old_id IS NULL ORDER BY p.name', [$workspaceId]);
 }
 
 function product(int $workspaceId, int $productId): array
 {
-    $row = one('SELECT * FROM products WHERE workspace_id=? AND id=?', [$workspaceId, $productId]);
+    $row = one('SELECT p.* FROM products p LEFT JOIN catalogue_aliases a ON a.old_id=p.id WHERE p.workspace_id=? AND p.id=? AND a.old_id IS NULL', [$workspaceId, $productId]);
     validate($row !== null, 'Please pick a medicine from your list.');
     return $row;
 }
 
 function newProduct(int $workspaceId, string $name, string $maker, string $form, ?string $art = null): int
 {
+    $name = catalogueName($name);
+    validate(preg_match('/^.{1,116}$/uD', $name) === 1, 'Please check the medicine name and strength.');
     validate($name !== '' && $maker !== '' && isset(FORMS[$form]), 'Please check the medicine name, company, and type.');
     run(
         'INSERT INTO products (workspace_id, name, maker, form, art) VALUES (?,?,?,?,?)
@@ -77,16 +88,15 @@ function audit(int $workspaceId, string $actor, string $description): void
     run('INSERT INTO activity (workspace_id, actor, description) VALUES (?,?,?)', [$workspaceId, $safeActor, $safeDescription]);
 }
 
-function purchases(int $workspaceId): array
+// All 32-bit IDs retain their historical meaning, including M1 and later codes.
+const NUMBERED_MARK_BASE = 4294967296;
+const NUMBERED_SHAPES = [8 => 'Circle', 10 => 'Square', 11 => 'Triangle', 6 => 'Diamond'];
+
+function markCandidates(): Generator
 {
-    return rows(
-        'SELECT p.*, m.name, m.maker, m.form, m.art
-         FROM purchases p
-         JOIN products m ON m.workspace_id=p.workspace_id AND m.id=p.product_id
-         WHERE p.workspace_id=?
-         ORDER BY p.bought_on DESC, p.id DESC',
-        [$workspaceId]
-    );
+    yield from range(1, 16);
+    for ($i = 0; $i < count(NUMBERED_SHAPES) * 9; $i++) yield NUMBERED_MARK_BASE + $i;
+    for ($i = 17; $i < NUMBERED_MARK_BASE; $i++) yield $i;
 }
 
 function availableMarks(int $workspaceId, int $limit = 6): array
@@ -95,28 +105,25 @@ function availableMarks(int $workspaceId, int $limit = 6): array
     $usedMarks = run('SELECT mark FROM purchases WHERE workspace_id=?', [$workspaceId])->fetchAll(PDO::FETCH_COLUMN);
     $usedSet = array_flip($usedMarks);
     $options = [];
-    for ($markId = 1; count($options) < $limit; $markId++) {
+    foreach (markCandidates() as $markId) {
         if (!isset($usedSet[$markId])) {
             $options[] = $markId;
+            if (count($options) === $limit) break;
         }
     }
     return $options;
 }
 
-function alerts(int $workspaceId): array
+function matchPriority(array $event): int
 {
-    return rows(
-        'SELECT a.*, n.reference, n.reason, n.batch AS target_batch, n.state AS notice_state,
-                n.published_at, n.withdrawn_at, p.bought_on, p.pharmacy, p.mark, p.batch,
-                p.product_id, p.quantity, p.state AS packet_state, m.name, m.maker, m.form, m.art
-         FROM alerts a
-         JOIN notices n ON a.workspace_id=n.workspace_id AND n.id=a.notice_id
-         JOIN purchases p ON a.workspace_id=p.workspace_id AND p.id=a.purchase_id
-         JOIN products m ON a.workspace_id=m.workspace_id AND m.id=p.product_id
-         WHERE a.workspace_id=?
-         ORDER BY a.id DESC',
-        [$workspaceId]
-    );
+    $isExact = $event['kind'] === 'Exact';
+    $isCurrent = $event['packet_state'] === 'Current';
+    return match (true) {
+        $isExact && $isCurrent => 3,
+        $isExact => 2,
+        $isCurrent => 1,
+        default => 0,
+    };
 }
 
 /** Project current active matches from the newest-first alert history. */
@@ -134,13 +141,9 @@ function currentMatches(array $history): array
             $active[] = $alert;
         }
     }
-    // Keep confirmed matches ahead of possible matches; PHP 8 usort preserves newest-first ties.
-    $rank = static fn(array $row): int => match ($row['kind']) {
-        'Exact' => 0,
-        'Possible' => 1,
-        default => 2,
-    };
-    usort($active, static fn(array $left, array $right): int => $rank($left) <=> $rank($right));
+    // Use the same order on the banner and the cards. Newest alert wins ties.
+    usort($active, static fn(array $a, array $b): int =>
+        matchPriority($b) <=> matchPriority($a) ?: $b['id'] <=> $a['id']);
     return $active;
 }
 
@@ -184,7 +187,7 @@ function reconcile(int $workspaceId, int $productId, ?int $purchaseId = null, ?i
         $nextKind = matchKind($pair['batch'], $pair['target']);
         if ($pair['state'] === 'Withdrawn') {
             $nextKind = in_array($lastKind, ['Exact', 'Possible'], true) ? 'Withdrawn' : null;
-        } elseif (!$nextKind && $lastKind === 'Possible') {
+        } elseif (!$nextKind && in_array($lastKind, ['Possible', 'Exact'], true)) {
             $nextKind = 'Different';
         }
         if (!$nextKind || $lastKind === $nextKind) {
@@ -195,8 +198,8 @@ function reconcile(int $workspaceId, int $productId, ?int $purchaseId = null, ?i
             [$workspaceId, $pair['packet'], $pair['notice']]
         );
         run(
-            'INSERT INTO alerts (workspace_id, purchase_id, notice_id, kind, channels) VALUES (?,?,?,?,?)',
-            [$workspaceId, $pair['packet'], $pair['notice'], $nextKind, $channels]
+            'INSERT INTO alerts (workspace_id, purchase_id, notice_id, kind, channels, batch_at_event) VALUES (?,?,?,?,?,?)',
+            [$workspaceId, $pair['packet'], $pair['notice'], $nextKind, $channels, $pair['batch']]
         );
     }
 }
@@ -229,7 +232,7 @@ function recordPacket(
     }
     product($workspaceId, $productId);
     validate($quantity >= 1 && $quantity <= 999, 'Please enter a quantity between 1 and 999.');
-    validate($mark >= 1 && $mark <= 4294967295, 'Please pick a valid envelope mark.');
+    validate($mark >= 1 && $mark < NUMBERED_MARK_BASE + count(NUMBERED_SHAPES) * 9, 'Please pick a valid envelope mark.');
     validate(
         !one('SELECT id FROM purchases WHERE workspace_id=? AND mark=?', [$workspaceId, $mark]),
         'That envelope mark is already in use. Please choose another one.'
@@ -251,6 +254,21 @@ function addBatch(int $workspaceId, int $packetId, string $batch): void
     validate((bool)$packet, 'A batch number is already saved for this packet.');
     run('UPDATE purchases SET batch=? WHERE workspace_id=? AND id=?', [cleanBatch($batch), $workspaceId, $packetId]);
     reconcile($workspaceId, (int)$packet['product_id'], $packetId);
+}
+
+// The caller holds the workspace lock in the same transaction as the audit and recheck.
+function correctBatch(int $workspaceId, int $packetId, string $expected, string $replacement, string $reason): void
+{
+    $next = cleanBatch($replacement);
+    $packet = one('SELECT product_id, batch FROM purchases WHERE workspace_id=? AND id=? FOR UPDATE',
+        [$workspaceId, $packetId]);
+    validate($packet && $packet['batch'] === $expected, 'This batch changed. Reload and check the packet again.');
+    validate($expected !== $next && trim($reason) !== '', 'Enter a different batch and a reason for the correction.');
+    run('INSERT INTO batch_changes (workspace_id, purchase_id, previous_batch, corrected_batch, reason) VALUES (?,?,?,?,?)',
+        [$workspaceId, $packetId, $expected, $next, $reason]);
+    run('UPDATE purchases SET batch=? WHERE workspace_id=? AND id=?', [$next, $workspaceId, $packetId]);
+    reconcile($workspaceId, (int)$packet['product_id'], $packetId);
+    audit($workspaceId, ROLES['customer'], 'Corrected batch on packet #'.$packetId.'.');
 }
 
 function notices(int $workspaceId): array
@@ -313,6 +331,8 @@ function sell(int $workspaceId, string $store, int $productId, string $batch, in
             && $existing['batch'] === $cleanBatchValue
             && (int)$existing['quantity'] === $quantity;
         validate($sameSale, 'That invoice number was already used for a different sale.');
+        validate(!blocked($workspaceId, $productId, $cleanBatchValue),
+            'This invoice already exists and a recall now covers the batch. No new sale was recorded.');
         return $existing['code'];
     }
     validate(

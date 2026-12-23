@@ -1,6 +1,6 @@
 # Run a Dosemark demo
 
-Start with a fresh guest in a private browsing window. The sample purchases are dated relative to the day you start, so use the batch numbers to identify them. Switch roles with **Demo mode** in the top bar. Each role switch returns you to the same fictional scenario.
+Use the [private PHP installation](../README.md#local-setup) for these steps. Start with a fresh guest in a private browsing window. The sample purchases are dated relative to the day you start, so use the batch numbers to identify them. Switch roles with **Demo mode** in the top bar. Each role switch returns you to the same fictional scenario.
 
 ## Start with a question
 
@@ -22,7 +22,7 @@ Use [the two-page paper kit](../public/assets/classroom-kit.pdf) or draw the sam
 1. In **Notice editor**, choose **Velora 10 mg**. Keep the generated reference and enter `VL-9253`. A suitable fictional reason is “A later packaging check found a strength label error.”
 2. Select **Submit for review**. The draft has no effect on the customer.
 3. Switch to **Reviewer**, check the product and batch, confirm, then select **Publish demo recall**.
-4. Switch to **Customer**. Open **Alerts** and choose the Velora entry. The affected purchase was finished. Open the other Velora purchase, `VL-9308`, to see the difference.
+4. Switch to **Customer**. Open **Alerts** and choose the Velora entry. The affected purchase was finished. The dashboard still prioritises the current Novacil recall. In **Past**, Velora shows the mark for the finished packet. Open the other Velora purchase, `VL-9308`, to see the difference.
 
 A notice cannot undo a dose someone has already taken. It can still identify the recorded batch, purchase date and pharmacy so that the person can ask about follow-up. Symptoms alone cannot identify a batch or establish the cause of an illness. Dosemark cannot assess exposure, diagnose illness or decide treatment.
 
@@ -34,9 +34,12 @@ Repeat the notice process with **Cofnera 100 ml** and `CF-103`. The result is **
 
 - Open the purchase and enter the printed `CF-103` from D. A new **Recall match** replaces the earlier possible match.
 - To demonstrate a mismatch in a fresh scenario, enter a different fictional code such as `CF-104`. The inbox records **Different batch** for that notice.
-- Return as **Reviewer** and withdraw an active notice. Affected purchases receive a correction. The original warning stays in history as replaced.
 
-A missing batch can be supplied once. A stored batch is locked in this prototype. A production version would need a verified, auditable correction process for mistakes.
+After saving `CF-103`, open the packet and select **Correct a saved batch**. Enter `CF-104`, give a fictional reason and confirm. Show the **Batch corrections** record and the new inbox update. Open the earlier message to see the original batch and a link to the update. Restoring `CF-103` generates another exact match.
+
+Now return as **Reviewer** and withdraw the active notice. Affected purchases receive an update. The earlier warning stays in history as replaced.
+
+To demonstrate spacing, add **Velora 10mg** with maker **Juniper Pharma** and form **Tablets**. Choose a fresh fictional batch. The app suggests the existing medicine. After saving, **Velora 10 mg** has a new purchase with its own mark. A different strength or form remains a separate medicine.
 
 ## Try both pharmacy paths
 
