@@ -6,7 +6,7 @@
 
 **[Open the live demo](https://chaudharijeet.github.io/Dosemark/)** · [Contributors](CONTRIBUTORS.md)
 
-Use fictional data only. The demo runs in your browser without Docker or a login. It saves practice records locally when storage is available. The private PHP and MySQL project has a separate database and may have newer features.
+Use fictional data only. The linked demo stores practice records in each browser and runs without Docker or a login. Use [the private PHP and MySQL installation](#local-setup) for batch corrections, updated matching, paged history and the test suite. The two versions have separate records.
 
 **Which strip was recalled?**
 
@@ -61,9 +61,11 @@ Two purchases can share the same medicine name, strength, and manufacturer while
 
 | Area | Highlights |
 | --- | --- |
-| **Packet Marks** | 16 color-independent hand-drawn SVG shapes (`Triangle with a dot`, `Circle with a plus`, `Two lines`, and more) with automatic `M1`–`Mn` fallback labels for larger histories. |
-| **Bidirectional Recall Reconciliation** | Tracks `Exact`, `Possible`, `Withdrawn`, and `Different` alert states across earlier purchases, newly added packets, delayed batch entries, and withdrawn notices. |
-| **On-Device Label OCR** | Self-hosted Tesseract.js WASM reads printed English labels and invoices on the device once the reader loads, rejects ambiguous multi-batch scans, and requires explicit confirmation before saving. |
+| **Packet marks** | The chooser offers 16 drawings, then 36 numbered shapes, then codes such as `M1`. Existing marks stay attached to the original purchase. |
+| **Recall matching** | `10mg` and `10 mg` resolve to one medicine when the name, manufacturer and form agree. Batch comparison preserves case, punctuation, leading zeros and the difference between `O` and `0`. |
+| **Photo reading** | The self-hosted Tesseract.js reader works on a cropped printed English label. Review the extracted text, check each field and confirm before saving. Type unclear codes by hand or choose batch unknown. |
+| **Correction history** | Verify a typo against the label, record the reason and recheck the notices. Older alerts keep the earlier batch and link to the latest update. |
+| **Older purchases** | Search across pages by medicine, batch, maker, shop or mark. Current and finished packets of the same medicine appear on the relevant tabs. Marking a page of messages as read leaves later arrivals unread. |
 | **Phone PWA &amp; Easy Reading Mode** | Installable web app manifest, standalone shortcuts, service worker shell caching, static offline fallback page, `Larger text` mode across screens, accessibility checks and larger touch targets. |
 | **Role Separation &amp; Checkout Guard** | Switch between **Customer**, **Cedar Pharmacy**, **Riverbend Chemists**, **Notice editor**, and **Reviewer** inside an isolated workspace. Published recalls block checkout; store-scoped consent codes link future sales automatically. |
 | **Defense-in-Depth Backend** | `public/router.php` enforces MIME/cache headers and returns `404` without creating throwaway workspaces; strict CSP, rotating CSRF tokens, row-locked `FOR UPDATE` rate limiting, idempotent retries, and isolated per-visitor workspaces. |
@@ -112,7 +114,7 @@ flowchart LR
 
 ## Quick Start
 
-Open the [browser demo](https://chaudharijeet.github.io/Dosemark/) for the tour below. For a classroom demonstration of server-side sessions and MySQL, use the [local setup](#local-setup).
+Use the [browser demo](https://chaudharijeet.github.io/Dosemark/) for a quick introduction. The [classroom walkthrough](docs/demo.md) describes this repository’s PHP version, including features that require [local setup](#local-setup).
 
 ### Guided 2-Minute Tour
 
@@ -134,6 +136,17 @@ cd medicine-recall-repo
 Open **[http://localhost:3000](http://localhost:3000)**. The first build downloads Docker images and requires internet access.
 
 Each guest visit starts with 11 packet records. To keep your practice list across browser restarts, open the avatar menu → **Account &amp; preferences** and save a made-up username with a practice-only password. Use a private window for a fresh guest workspace.
+
+### Updating an existing installation
+
+Save a practice account before rebuilding because the PHP session will be replaced. Keep the existing `.env` and Docker volume. To back up a running installation, use a private directory outside the repository and keep the dump out of Git.
+
+```sh
+umask 077
+docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysqldump --single-transaction --no-tablespaces -u "$MYSQL_USER" "$MYSQL_DATABASE"' > "../dosemark-backup-$(date +%Y%m%d-%H%M%S).sql"
+```
+
+Check that the dump succeeded and contains the expected tables. With local work saved, run `git pull --ff-only` on `main`, then `./bin/start`. Migration 004 preserves legacy product IDs as aliases, reconnects purchases, receipts and notices, and checks for missed matches. This can create newly visible alerts on old purchases. Older events with no provable batch show that information as unavailable. Keep the backup until you have checked your saved list.
 
 <details>
 <summary><b>Daily Docker Commands</b></summary>
@@ -184,7 +197,7 @@ npm test
 
 - Set `TEST_URL=http://127.0.0.1:3010/` (including the trailing slash) to target a custom port.
 - Set `CHROME` to an existing Chrome/Chromium binary to skip downloading Playwright's Chromium.
-- [`checks.yml`](.github/workflows/checks.yml) runs on every pull request and push to `main`: container build, isolated MySQL startup, `bin/check` (PHP lint + migrations + `tests/domain.php`), `tests/label.mjs`, and `tests/browser.cjs` with `axe-core` WCAG 2.1 AA audits across mobile and desktop viewports.
+- [`checks.yml`](.github/workflows/checks.yml) runs on pull requests and pushes to `main`. It builds the containers and checks PHP syntax, migrations and domain behaviour on MySQL. Node tests cover label parsing. Playwright runs the browser scenarios in Chrome and `axe-core` checks key screens for accessibility issues.
 
 ---
 
@@ -196,17 +209,18 @@ npm test
 │   ├── database.php       # PDO MySQL helper & nest-safe atomic() transactions
 │   ├── demo.php           # Guest workspace seeding & opportunistic cleanup
 │   ├── domain.php         # Batch matching, reconciliation, receipts, consent
+│   ├── history.php        # Scoped purchases, alert history and pagination
 │   ├── http.php           # Sessions, CSP, CSRF, RBAC, throttling, POST router
 │   └── ui.php             # Escaping, SVG icons/marks, badges, card grouping
 ├── bin/                   # Setup, start, check, and locked SQL migration CLI
-├── database/              # Ordered SQL migrations (001–003)
+├── database/              # Ordered SQL migrations (001–004)
 ├── docs/                  # SRS, classroom scenarios, WT walkthrough, screenshot, licenses
 ├── public/                # Web root (router.php, index.php, health.php, updates.php)
 │   ├── manifest.webmanifest
 │   ├── sw.js
 │   ├── offline.html
 │   └── assets/            # CSS, ES modules, fonts, PWA icons, OCR WASM, PDF kit
-├── tests/                 # domain.php, label.mjs, and Playwright/axe browser.cjs
+├── tests/                 # Migration, domain, label and browser checks
 ├── views/                 # Server-rendered PHP templates (13 screens & dialogs)
 ├── Dockerfile             # PHP 8.4 CLI image running as non-root www-data
 └── compose.yaml           # PHP 8.4 (4 workers) + MySQL 8.4 stack

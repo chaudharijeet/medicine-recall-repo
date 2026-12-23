@@ -63,13 +63,12 @@ if ($syncedId && ($sync = findById($packets, (int)$syncedId))): ?>
         </div>
     </div>
     <div class="cards">
-    <?php foreach ($groups as $group):
+    <?php foreach (dashboardCards($groups, $byPacket) as [$group, $tabs]):
         $medicine = $group['product'];
         $groupPackets = $group['packets'];
         $groupId = $medicine['product_id'];
         $visible = $group['active'];
         $showPackets = cardPackets($group, $byPacket);
-        $pastPackets = array_values(array_filter($groupPackets, static fn($row) => $row['state'] !== 'Current'));
         $knownBatches = array_filter(array_column($groupPackets, 'batch'), static fn(?string $val): bool => $val !== null);
         $batchCount = count(array_unique($knownBatches));
         $groupStatus = $group['status'];
@@ -78,8 +77,8 @@ if ($syncedId && ($sync = findById($packets, (int)$syncedId))): ?>
         if ($match && $match['packet_state'] !== 'Current') {
             $showStatus = 'past-'.$groupStatus;
         }
-        $keywords = implode(' ', [$medicine['name'], $medicine['form'], $medicine['maker'], ...array_column($groupPackets, 'batch'), ...array_column($groupPackets, 'pharmacy'), ...array_map('markName', array_column($groupPackets, 'mark'))]); ?>
-        <article class="card" data-item="<?=h($keywords)?>" data-groups="<?=$visible ? 'current' : ''?> <?=$group['past'] ? 'past' : ''?> <?=$groupStatus !== 'monitor' ? 'attention' : ''?>" <?=$visible ? '' : 'hidden'?>>
+        $keywords = implode(' ', [$medicine['name'], $medicine['form'], $medicine['maker'], ...array_column($showPackets, 'batch'), ...array_column($showPackets, 'pharmacy'), ...array_map('markName', array_column($showPackets, 'mark'))]); ?>
+        <article class="card" data-item="<?=h($keywords)?>" data-groups="<?=h($tabs)?>" <?=$visible ? '' : 'hidden'?>>
             <div class="card-name">
                 <?=art($medicine)?>
                 <div>
@@ -99,15 +98,11 @@ if ($syncedId && ($sync = findById($packets, (int)$syncedId))): ?>
             <div class="card-status">
                 <?=badge($showStatus)?>
                 <div class="symbols">
-                    <?php foreach (['default' => $showPackets, 'past' => $pastPackets] as $scope => $shown): ?>
-                    <span class="packet-set" data-packets="<?=$scope?>" <?=$scope === 'past' ? 'hidden' : ''?>>
-                    <?php foreach (array_slice($shown, 0, 3) as $packet): ?>
+                    <?php foreach (array_slice($showPackets, 0, 3) as $packet): ?>
                         <?php $caption = markName($packet['mark']).' · '.($packet['batch'] ?? 'Unknown batch').' · '.$packet['state']; ?>
                         <a href="/?page=packet&amp;id=<?=$packet['id']?>" class="symbol <?=isset($byPacket[$packet['id']]) ? 'matched-mark' : ''?>" title="<?=h($caption)?>" aria-label="<?=h($caption)?>"><?=mark($packet['mark'])?></a>
                     <?php endforeach ?>
-                    <?php if (count($shown) > 3): ?><span>+<?=count($shown) - 3?></span><?php endif ?>
-                    </span>
-                    <?php endforeach ?>
+                    <?php if (count($showPackets) > 3): ?><span>+<?=count($showPackets) - 3?></span><?php endif ?>
                 </div>
             </div>
             <a href="/?page=medicine&amp;id=<?=$groupId?>" class="card-foot">

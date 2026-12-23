@@ -120,13 +120,12 @@ for (const section of all('[data-collection]')) {
     const refresh = () => {
         const active = get('[data-filter][aria-pressed=true]', section).dataset.filter;
         const term = search.value.trim().toLowerCase();
+        const standard = catalogueName(term);
         let matches = 0;
         for (const item of items) {
-            item.hidden = !item.dataset.groups.split(' ').includes(active) || !(item.dataset.item.toLowerCase().includes(term)
-                || item.dataset.item.toLowerCase().includes(catalogueName(term)));
-            for (const set of all('[data-packets]', item)) {
-                set.hidden = set.dataset.packets !== (active === 'past' ? 'past' : 'default');
-            }
+            const label = item.dataset.item.toLowerCase();
+            item.hidden = !item.dataset.groups.split(' ').includes(active)
+                || !(label.includes(term) || label.includes(standard));
             if (!item.hidden) matches++;
         }
         get('[data-empty]', section).hidden = matches > 0;

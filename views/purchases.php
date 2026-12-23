@@ -32,7 +32,7 @@
     <?php endif ?>
     <div class="panel rows">
         <?php foreach ($packets as $packet): ?>
-        <a class="record" data-item="<?=h(implode(' ', [$packet['batch'], $packet['name'], $packet['maker'], $packet['pharmacy'], markName($packet['mark'])]))?>" data-groups="all <?=$packet['state'] === 'Current' ? 'current' : 'past'?>" href="/?page=packet&amp;id=<?=$packet['id']?>">
+        <a class="record" data-item="<?=h(implode(' ', [$packet['batch'], $packet['name'], $packet['maker'], $packet['form'], $packet['pharmacy'], markName($packet['mark'])]))?>" data-groups="all <?=$packet['state'] === 'Current' ? 'current' : 'past'?>" href="/?page=packet&amp;id=<?=$packet['id']?>">
             <?=art($packet)?>
             <div class="identity"><h3><?=h($packet['name'])?></h3><small><?=h(quantity($packet))?> · <?=h($packet['state'])?></small></div>
             <div class="bought"><?=niceDate($packet['bought_on'])?><small><?=h($packet['pharmacy'])?></small></div>

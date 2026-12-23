@@ -147,7 +147,6 @@ input::placeholder,textarea::placeholder{color:#5e6378}
 .missing,.possible,.past-possible,.Draft{background:#fff3d6;color:#7e4c05}
 .monitor,.Published{background:#e4f7f0;color:var(--green)}
 .card-status{flex-wrap:wrap;row-gap:8px}
-.packet-set{display:contents}
 .reading-mark{display:none}
 .correction summary{margin-bottom:12px}
 .scan-text{max-height:8rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}

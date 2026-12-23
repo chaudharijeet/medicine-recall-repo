@@ -238,6 +238,20 @@ function groupPackets(array $packets, array $matches): array
     return $groups;
 }
 
+/** Mixed histories need a separate Past card, including its status, links and search text. */
+function dashboardCards(array $groups, array $byPacket): Generator
+{
+    foreach ($groups as $productId => $group) {
+        $tabs = $group['active'] ? 'current' : 'past';
+        if ($group['status'] !== 'monitor') $tabs .= ' attention';
+        yield [$group, $tabs];
+        if ($group['active'] && $group['past']) {
+            $past = array_filter($group['packets'], static fn(array $p): bool => $p['state'] !== 'Current');
+            yield [groupPackets($past, $byPacket)[$productId], 'past'];
+        }
+    }
+}
+
 /** Display only the channel choices saved when this event happened. */
 function messagePreviews(string $channels, string $message): void
 {
@@ -272,6 +286,8 @@ function cardPackets(array $group, array $byPacket): array
         static fn(array $packet): bool => !$group['active'] || $packet['state'] === 'Current' || isset($byPacket[$packet['id']])
     ));
     $rank = static fn(array $packet): int => isset($byPacket[$packet['id']]) ? matchPriority($byPacket[$packet['id']]) : -1;
-    usort($items, static fn(array $left, array $right): int => $rank($right) <=> $rank($left));
+    usort($items, static fn(array $left, array $right): int =>
+        $rank($right) <=> $rank($left)
+        ?: ($byPacket[$right['id']]['id'] ?? 0) <=> ($byPacket[$left['id']]['id'] ?? 0));
     return $items;
 }
