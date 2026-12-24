@@ -23,4 +23,11 @@ jobs:
           java-version: 21
       - name: Build Debug APK and run Android lint
         working-directory: android
-        run: ./gradlew assembleDebug lintDebug --no-daemon
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug lintDebug --no-daemon
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dosemark-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
