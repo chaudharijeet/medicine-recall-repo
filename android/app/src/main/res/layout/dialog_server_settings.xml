@@ -13,12 +13,12 @@
         android:textSize="13sp" />
 
     <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnPresetLive"
+        android:id="@+id/btnPresetOffline"
         style="@style/Widget.Material3.Button.OutlinedButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
-        android:text="@string/preset_live_demo" />
+        android:text="@string/preset_offline" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnPresetEmulator"
@@ -27,6 +27,14 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:text="@string/preset_emulator_local" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnPresetLive"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="@string/preset_live_demo" />
 
     <com.google.android.material.textfield.TextInputLayout
         android:layout_width="match_parent"

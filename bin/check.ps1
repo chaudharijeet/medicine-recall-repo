@@ -1,11 +1,15 @@
-# Run on Windows with a standalone PHP + MySQL test database (use sh bin/check inside the Linux web container).
+# Run on Windows (uses local PHP if installed, otherwise runs inside the Docker web container).
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $repoRoot
 
 if (-not (Get-Command php -ErrorAction SilentlyContinue)) {
-    Write-Error 'PHP was not found in PATH. Inside Docker, run: docker compose exec -T web sh bin/check'
+    if (Get-Command docker -ErrorAction SilentlyContinue) {
+        docker compose exec -T web sh bin/check
+        exit $LASTEXITCODE
+    }
+    Write-Error 'Neither PHP nor Docker was found in PATH.'
     exit 1
 }
 

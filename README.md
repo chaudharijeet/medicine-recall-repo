@@ -141,7 +141,7 @@ cd medicine-recall-repo
 .\bin\start.ps1
 ```
 
-Or double-click `bin\start.cmd`. On PowerShell, if port 3000 is occupied, use `$env:PORT=3010; .\bin\start.ps1` and open [http://localhost:3010](http://localhost:3010).
+Or double-click `bin\start.cmd`. On PowerShell, if port 3000 is occupied, use `$env:PORT=3010; .\bin\start.ps1` and open [http://localhost:3010](http://localhost:3010). To connect an Android phone on the same Wi-Fi, run `$env:BIND_ADDRESS="0.0.0.0"; .\bin\start.ps1` and allow TCP port `3000` in Windows Defender Firewall.
 
 Open **[http://localhost:3000](http://localhost:3000)**. The first build downloads Docker images and requires internet access.
 

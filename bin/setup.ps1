@@ -21,6 +21,7 @@ if (-not (Test-Path $envPath)) {
     $prevEap = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     icacls $envPath /inheritance:r /grant:r "${currentUser}:(R,W)" *> $null
+    $global:LASTEXITCODE = 0
     $ErrorActionPreference = $prevEap
 
     Write-Host "Generated .env with a new random DB_PASSWORD."

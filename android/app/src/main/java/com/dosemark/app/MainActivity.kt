@@ -2,26 +2,32 @@ package com.dosemark.app
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.DownloadManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
 import android.provider.MediaStore
 import android.view.View
 import android.webkit.CookieManager
+import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.webkit.WebViewAssetLoader
 import com.dosemark.app.databinding.ActivityMainBinding
 import com.dosemark.app.databinding.DialogServerSettingsBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -32,12 +38,13 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val PREFS_NAME = "dosemark_prefs"
         private const val KEY_SERVER_URL = "server_url"
+        private const val URL_OFFLINE = "https://appassets.androidplatform.net/assets/Dosemark.html"
         private const val URL_LIVE_DEMO = "https://chaudharijeet.github.io/Dosemark/"
         private const val URL_EMULATOR_LOCAL = "http://10.0.2.2:3000/"
-        private const val TEMP_MAX_AGE_MS = 60 * 60 * 1000L
     }
 
     private lateinit var binding: ActivityMainBinding
+    private lateinit var assetLoader: WebViewAssetLoader
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var pendingCameraUri: Uri? = null
     private var pendingCameraFile: File? = null
@@ -72,8 +79,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        wipeCameraCache()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        assetLoader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
 
         setupWebView()
         setupControls()
@@ -81,6 +93,11 @@ class MainActivity : AppCompatActivity() {
 
         val targetUrl = resolveInitialUrl(intent)
         loadDosemark(targetUrl)
+    }
+
+    override fun onDestroy() {
+        wipeCameraCache()
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -100,7 +117,6 @@ class MainActivity : AppCompatActivity() {
         binding.webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
-            databaseEnabled = true
             allowFileAccess = false
             allowContentAccess = true
             loadWithOverviewMode = true
@@ -109,7 +125,33 @@ class MainActivity : AppCompatActivity() {
             mediaPlaybackRequiresUserGesture = false
         }
 
+        binding.webView.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            if (url.startsWith("http://") || url.startsWith("https://")) {
+                try {
+                    val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
+                    val request = DownloadManager.Request(Uri.parse(url)).apply {
+                        setMimeType(mimeType)
+                        addRequestHeader("User-Agent", userAgent)
+                        setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                        setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                    }
+                    val dm = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+                    dm.enqueue(request)
+                    Toast.makeText(this, "Downloading $fileName", Toast.LENGTH_SHORT).show()
+                } catch (_: Exception) {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                }
+            }
+        }
+
         binding.webView.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(
+                view: WebView?,
+                request: WebResourceRequest
+            ): WebResourceResponse? {
+                return assetLoader.shouldInterceptRequest(request.url)
+            }
+
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 binding.errorView.visibility = View.GONE
                 binding.progressBar.visibility = View.VISIBLE
@@ -144,7 +186,6 @@ class MainActivity : AppCompatActivity() {
                 if (sameOrigin(targetUri, baseUri)) {
                     return false
                 }
-                // Open external or cross-origin links in the system browser
                 startActivity(Intent(Intent.ACTION_VIEW, targetUri))
                 return true
             }
@@ -187,7 +228,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun launchFileChooser(includeCamera: Boolean) {
         val cameraDir = File(cacheDir, "camera").apply { mkdirs() }
-        purgeOldCaptures(cameraDir)
+        wipeCameraCache()
 
         val galleryIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
@@ -229,10 +270,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun purgeOldCaptures(cameraDir: File) {
-        val cutoff = System.currentTimeMillis() - TEMP_MAX_AGE_MS
-        cameraDir.listFiles()?.forEach { file ->
-            if (file.isFile && file.lastModified() < cutoff) {
+    private fun wipeCameraCache() {
+        File(cacheDir, "camera").listFiles()?.forEach { file ->
+            if (file.isFile) {
                 file.delete()
             }
         }
@@ -267,8 +307,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnUseLiveDemo.setOnClickListener {
-            saveServerUrl(URL_LIVE_DEMO)
-            loadDosemark(URL_LIVE_DEMO)
+            saveServerUrl(URL_OFFLINE)
+            loadDosemark(URL_OFFLINE)
         }
 
         binding.btnErrorSettings.setOnClickListener {
@@ -297,11 +337,14 @@ class MainActivity : AppCompatActivity() {
         val dialogBinding = DialogServerSettingsBinding.inflate(layoutInflater)
         dialogBinding.inputServerUrl.setText(getSavedServerUrl())
 
-        dialogBinding.btnPresetLive.setOnClickListener {
-            dialogBinding.inputServerUrl.setText(URL_LIVE_DEMO)
+        dialogBinding.btnPresetOffline.setOnClickListener {
+            dialogBinding.inputServerUrl.setText(URL_OFFLINE)
         }
         dialogBinding.btnPresetEmulator.setOnClickListener {
             dialogBinding.inputServerUrl.setText(URL_EMULATOR_LOCAL)
+        }
+        dialogBinding.btnPresetLive.setOnClickListener {
+            dialogBinding.inputServerUrl.setText(URL_LIVE_DEMO)
         }
 
         MaterialAlertDialogBuilder(this)
@@ -330,18 +373,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun normalizeUrl(url: String): String {
-        if (url.isBlank()) return URL_LIVE_DEMO
+        if (url.isBlank()) return URL_OFFLINE
         val withScheme = if (url.startsWith("http://") || url.startsWith("https://")) {
             url
         } else {
             "http://$url"
+        }
+        if (withScheme.endsWith(".html", ignoreCase = true)) {
+            return withScheme
         }
         return if (withScheme.endsWith("/")) withScheme else "$withScheme/"
     }
 
     private fun getSavedServerUrl(): String {
         val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-        return prefs.getString(KEY_SERVER_URL, URL_LIVE_DEMO) ?: URL_LIVE_DEMO
+        return prefs.getString(KEY_SERVER_URL, URL_OFFLINE) ?: URL_OFFLINE
     }
 
     private fun saveServerUrl(url: String) {
